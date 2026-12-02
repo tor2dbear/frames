@@ -25,11 +25,11 @@ test("a phone shot follows a redirect, so relative links resolve against the pag
     {
       out,
       serve: "demo",
-      shots: [{ name: "r", url: "/sub", device: "phone", themes: ["light"], prepare: async (page) => (seen = await page.evaluate(() => [location.pathname, getComputedStyle(document.querySelector("header")).paddingTop])) }],
+      shots: [{ name: "r", url: "/sub?view=details", device: "phone", themes: ["light"], prepare: async (page) => (seen = await page.evaluate(() => [location.pathname + location.search, getComputedStyle(document.querySelector("header")).paddingTop])) }],
     },
     { cwd: root },
   );
-  assert.deepEqual(seen, ["/sub/", "59px"]);
+  assert.deepEqual(seen, ["/sub/?view=details", "59px"], "the query survives the redirect");
 });
 
 test("a browser that will not start leaves no server listening", async () => {

@@ -59,10 +59,11 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 
 function serve(dir) {
   const server = createServer(async (req, res) => {
-    let path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
+    const url = new URL(req.url, "http://x");
+    let path = normalize(decodeURIComponent(url.pathname));
     // A folder asked for without its slash is redirected, as static hosts do.
     if (!path.endsWith("/") && (await stat(join(dir, path)).catch(() => null))?.isDirectory()) {
-      res.writeHead(301, { location: path + "/" });
+      res.writeHead(301, { location: url.pathname + "/" + url.search }); // the query goes along
       return res.end();
     }
     if (path.endsWith("/")) path += "index.html";

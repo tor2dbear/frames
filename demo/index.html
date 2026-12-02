@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>frames</title>
+<script type="module" src="../frames.js"></script>
+<style>
+  :root { --bg: #f7f6f3; --ink: #1d1c1a; --ink-2: #57544f; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111; --ink: #e8e6e1; --ink-2: #a9a59e; } }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 68rem; margin: 0 auto; padding: 3rem 1rem 5rem; }
+  h1 { font-size: 2.5rem; margin: 0 0 .5rem; }
+  h2 { font-size: 1.25rem; margin: 4rem 0 .5rem; }
+  p { color: var(--ink-2); max-width: 34rem; margin: 0 0 2rem; }
+  code { font: .9em ui-monospace, Menlo, monospace; }
+  .row { display: flex; flex-wrap: wrap; gap: 3rem; align-items: flex-start; }
+</style>
+</head>
+<body>
+<main>
+  <h1>frames</h1>
+  <p>A phone and a window, as one web component. The frame draws the device – bezel, status bar, Dynamic Island, title bar – so a screenshot holds the page and nothing else.</p>
+
+  <h2>A screenshot</h2>
+  <p><code>&lt;device-frame&gt;</code> around a picture taken by <code>frames-capture</code>, light or dark with the visitor's theme.</p>
+  <div class="row">
+    <device-frame>
+      <picture>
+        <source srcset="screens/phone-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="screens/phone-light.png" width="786" height="1704" alt="Tides, a made-up app: a list of places with their tides.">
+      </picture>
+    </device-frame>
+    <device-frame style="--frame-width: 12rem">
+      <picture>
+        <source srcset="screens/phone-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="screens/phone-light.png" width="786" height="1704" alt="The same, smaller.">
+      </picture>
+    </device-frame>
+  </div>
+
+  <h2>Live</h2>
+  <p><code>src</code> instead of a picture: the page itself, drawn at the phone's size and scaled to the frame. It scrolls.</p>
+  <div class="row">
+    <device-frame src="app.html" title="Tides, live"></device-frame>
+    <device-frame src="app.html" title="Tides, live" finish="natural"></device-frame>
+    <device-frame src="app.html" title="Tides, live" finish="white"></device-frame>
+    <device-frame src="app.html" title="Tides, live" finish="purple"></device-frame>
+  </div>
+
+  <h2>A window</h2>
+  <p><code>device="window"</code>, with a title.</p>
+  <device-frame device="window" title="Tides">
+    <picture>
+      <source srcset="screens/window-dark.png" media="(prefers-color-scheme: dark)">
+      <img src="screens/window-light.png" width="2560" height="1600" alt="Tides in a window on a computer.">
+    </picture>
+  </device-frame>
+</main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "frames",
+  "version": "0.1.0",
+  "description": "Device frames for screenshots and live pages: a phone and a window, as one web component.",
+  "type": "module",
+  "main": "frames.js",
+  "exports": {
+    ".": "./frames.js",
+    "./capture": "./capture.mjs"
+  },
+  "bin": { "frames-capture": "capture.mjs" },
+  "files": ["frames.js", "capture.mjs"],
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "capture": "node capture.mjs"
+  },
+  "peerDependencies": { "playwright": ">=1.40" },
+  "peerDependenciesMeta": { "playwright": { "optional": true } },
+  "license": "MIT"
+}

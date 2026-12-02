@@ -21,7 +21,7 @@ so a screenshot holds the page and nothing else, and one picture fits any frame.
 </device-frame>
 ```
 
-No build step and no dependencies: one file, for any page. `demo/index.html` shows all three.
+No build step and no dependencies: one file, for any page. **See it at [frames.tor2dbear.com](https://frames.tor2dbear.com)** (`index.html`), which shows every finish, a few sizes, a live page and a window.
 
 ## The component
 
@@ -84,3 +84,11 @@ frame.
 `npm test`, in Chromium via Playwright: the frame's geometry at two widths, a picture filling the
 screen, the status bar's ink in both themes, a live page's scale and place, the window, and the
 capture's sizes and insets.
+
+## The showcase
+
+`index.html` at the repo root, deployed to frames.tor2dbear.com by `.github/workflows/test.yml`
+on a push to `main`, once the tests pass (`wrangler.jsonc`; `.assetsignore` keeps the tests and
+the tooling out of what is served). The repo needs the secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`; without them the deploy says so and skips. Locally: any static server at
+the repo root, e.g. `npx serve .`.

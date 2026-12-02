@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The showcase at frames.tor2dbear.com: the repo root as static files, no Worker code.
+  // .assetsignore keeps the tests, the capture and the config out of what is served.
+  "name": "frames",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "." },
+  // Creates the domain and its DNS record on the tor2dbear.com zone at the first deploy.
+  "routes": [{ "pattern": "frames.tor2dbear.com", "custom_domain": true }]
+}

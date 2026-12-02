@@ -179,3 +179,19 @@ test("a title cannot write markup into the frame", async () => {
   assert.equal(await page.evaluate(() => document.querySelector("device-frame").shadowRoot.querySelectorAll(".bar img").length), 0);
   await page.close();
 });
+
+test("the showcase: every frame draws, the finish buttons change every phone, nothing is fetched from elsewhere", async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const hosts = new Set();
+  page.on("request", (r) => hosts.add(new URL(r.url()).host));
+  await page.goto(`${origin}/index.html`);
+  await page.waitForFunction(() => customElements.get("device-frame"));
+  const drawn = await page.evaluate(() => [...document.querySelectorAll("device-frame")].every((f) => f.shadowRoot?.querySelector("[part=device]")));
+  assert.ok(drawn);
+  await page.locator('[data-finish="purple"]').click();
+  const finishes = await page.evaluate(() => [...document.querySelectorAll("device-frame:not([device=window])")].map((f) => f.getAttribute("finish")));
+  assert.ok(finishes.length >= 4 && finishes.every((f) => f === "purple"), finishes.join());
+  assert.equal(await page.locator('[data-finish="purple"]').getAttribute("aria-pressed"), "true");
+  assert.deepEqual([...hosts], [new URL(origin).host]);
+  await page.close();
+});

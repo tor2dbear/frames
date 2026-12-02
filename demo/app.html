@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tides</title>
+<!-- A made-up app for the demo: a header under the status bar and a toolbar above the home
+     indicator, both placed with env(safe-area-inset-*), the way a Home Screen app does it. -->
+<style>
+  :root { --bg: #f7f6f3; --ink: #1d1c1a; --ink-2: #66625b; --line: #e6e3dd; --accent: #2f6f8f; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #000; --ink: #e8e6e1; --ink-2: #8f8b84; --line: #2c2b29; --accent: #7fb6d1; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  header { position: sticky; top: 0; padding: calc(env(safe-area-inset-top) + 12px) 20px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 28px; }
+  ul { list-style: none; margin: 0; padding: 0 20px calc(env(safe-area-inset-bottom) + 64px); }
+  li { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+  li b { font-weight: 600; }
+  li span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 12px 0 calc(env(safe-area-inset-bottom) + 6px); background: var(--bg); border-top: 1px solid var(--line); color: var(--accent); font-weight: 600; font-size: 14px; }
+  @media (min-width: 700px) { body { max-width: 640px; margin: 0 auto; } nav { position: static; } }
+</style>
+</head>
+<body>
+  <header><h1>Tides</h1></header>
+  <ul>
+    <li><b>Harbour</b><span>High 06:12 · 1.8 m</span></li>
+    <li><b>North pier</b><span>High 06:20 · 1.7 m</span></li>
+    <li><b>Lighthouse</b><span>Low 12:31 · 0.4 m</span></li>
+    <li><b>Seal rock</b><span>Low 12:44 · 0.3 m</span></li>
+    <li><b>Old quay</b><span>High 18:40 · 1.9 m</span></li>
+    <li><b>Ferry slip</b><span>High 18:52 · 1.8 m</span></li>
+    <li><b>River mouth</b><span>Low 00:58 · 0.5 m</span></li>
+    <li><b>Sandbar</b><span>Low 01:10 · 0.2 m</span></li>
+    <li><b>East beach</b><span>High 07:01 · 1.6 m</span></li>
+    <li><b>Breakwater</b><span>High 07:09 · 1.7 m</span></li>
+    <li><b>Marina</b><span>Low 13:15 · 0.4 m</span></li>
+    <li><b>Point</b><span>Low 13:22 · 0.3 m</span></li>
+    <li><b>Cove</b><span>High 19:30 · 1.8 m</span></li>
+  </ul>
+  <nav><span>Today</span><span>Week</span><span>Places</span></nav>
+</body>
+</html>

@@ -23,7 +23,7 @@
 //   ink      the status bar's colour: "auto" (default: follows prefers-color-scheme), "black"
 //            or "white"
 //   title    the window's title; for a live page, also the iframe's accessible name
-//   finish   the phone's metal: "black" (default), "natural", "white" or "desert"
+//   finish   the phone's metal: "black" (default), "natural", "white", "desert", "purple" or "gold"
 //   glare    "off" leaves the glass without its faint reflection
 //
 // Custom properties
@@ -59,6 +59,8 @@ const css = `
 :host([finish="natural"]) { --metal-hi: #dad6cf; --metal: #a9a49c; --metal-lo: #75716a; }
 :host([finish="white"])   { --metal-hi: #f6f4f0; --metal: #dcd9d3; --metal-lo: #b0aca5; }
 :host([finish="desert"])  { --metal-hi: #e6cfb5; --metal: #c4a787; --metal-lo: #8c7257; }
+:host([finish="purple"])  { --metal-hi: #b9a6d6; --metal: #5b4a73; --metal-lo: #2a2236; }
+:host([finish="gold"])    { --metal-hi: #f6e3c2; --metal: #d8bd91; --metal-lo: #9a8160; }
 .phone {
   position: relative;
   padding: calc(2.2 * var(--u));
@@ -66,6 +68,8 @@ const css = `
   /* The rim: light where it turns towards you, darker where it turns away. */
   background: linear-gradient(155deg, var(--metal-hi) 0%, var(--metal) 16%, var(--metal-lo) 48%, var(--metal) 84%, var(--metal-hi) 100%);
   box-shadow:
+    /* A fine line of the finish's own highlight round the outside, where the edge catches light. */
+    0 0 0 calc(0.5 * var(--u)) color-mix(in srgb, var(--metal-hi) 70%, transparent),
     inset 0 0 0 calc(0.4 * var(--u)) rgb(255 255 255 / .35),
     inset 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / .2),
     var(--frame-shadow);
@@ -130,8 +134,11 @@ const css = `
   height: calc(37 * var(--u));
   margin-left: calc(-62.5 * var(--u));
   border-radius: calc(18.5 * var(--u));
-  /* The front camera behind the glass, at the island's right end: barely there, as on the device. */
-  background: radial-gradient(circle at calc(100% - 18.5 * var(--u)) 50%, #232b3d 0, #11141d calc(2.2 * var(--u)), #060608 calc(4.5 * var(--u)), #000 calc(6 * var(--u)));
+  /* The front camera behind the glass, at the island's right end: a dark ring, a tinted lens and
+     the glint of light on it – small, and only just there, as on the device. */
+  background:
+    radial-gradient(circle at calc(100% - 19.5 * var(--u)) calc(50% - 1.3 * var(--u)), rgb(150 160 255 / .55) 0, transparent calc(1 * var(--u))),
+    radial-gradient(circle at calc(100% - 18.5 * var(--u)) 50%, #2f3a6e 0, #161a33 calc(2.3 * var(--u)), #08080d calc(3.6 * var(--u)), #1a1a20 calc(4.6 * var(--u)), #000 calc(5.6 * var(--u)));
 }
 /* Light across the glass, faint enough to read through. glare="off" leaves the screen clean. */
 .screen::after {

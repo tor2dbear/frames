@@ -85,6 +85,11 @@ frame.
 screen, the status bar's ink in both themes, a live page's scale and place, the window, and the
 capture's sizes and insets.
 
+## Roadmap
+
+Plans live as pucks in [`roadmap/`](roadmap/) and show up on the board at
+[roadmap.tor2dbear.com](https://roadmap.tor2dbear.com).
+
 ## The showcase
 
 `index.html` at the repo root, deployed to frames.tor2dbear.com by `.github/workflows/test.yml`

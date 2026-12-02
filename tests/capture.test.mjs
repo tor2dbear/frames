@@ -13,6 +13,36 @@ test("env(safe-area-inset-*) becomes the device's insets, with or without a fall
   assert.equal(withInsets("padding: calc(env(safe-area-inset-top) + 12px) 0 env( safe-area-inset-bottom , 8px)"), "padding: calc(59px + 12px) 0 34px");
   assert.equal(withInsets("left: env(safe-area-inset-left)"), "left: 0px");
   assert.equal(withInsets("width: env(keyboard-inset-width)"), "width: env(keyboard-inset-width)");
+  // A fallback with functions of its own is replaced whole, not up to its first ")".
+  assert.equal(withInsets("padding-top: env(safe-area-inset-top, var(--fallback, 0px)); margin: 0"), "padding-top: 59px; margin: 0");
+  assert.equal(withInsets("a: max(env(safe-area-inset-bottom, calc(1px + 2px)), 8px)"), "a: max(34px, 8px)");
+});
+
+test("a browser that will not start leaves no server listening", async () => {
+  // Measured the way it is felt: a caller that catches the error must still be able to exit.
+  // Before the fix the server kept the process alive forever.
+  const { writeFileSync, mkdirSync } = await import("node:fs");
+  const { spawn } = await import("node:child_process");
+  const cwd = mkdtempSync(join(tmpdir(), "frames-nobrowser-"));
+  // A playwright whose launch rejects, resolved from this folder instead of the real one.
+  mkdirSync(join(cwd, "node_modules/playwright"), { recursive: true });
+  writeFileSync(join(cwd, "node_modules/playwright/index.js"), "exports.chromium = { launch: () => Promise.reject(new Error('no browser')) };");
+  writeFileSync(join(cwd, "node_modules/playwright/package.json"), '{"name":"playwright","main":"index.js"}');
+  mkdirSync(join(cwd, "site"));
+  writeFileSync(
+    join(cwd, "run.mjs"),
+    `import { capture } from ${JSON.stringify(join(root, "capture.mjs"))};
+     await capture({ out: "o", serve: "site", shots: [] }, { cwd: ${JSON.stringify(cwd)} }).catch((e) => console.log(e.message));`,
+  );
+  const child = spawn(process.execPath, [join(cwd, "run.mjs")], { cwd });
+  let output = "";
+  child.stdout.on("data", (d) => (output += d));
+  const code = await new Promise((ok) => {
+    const timer = setTimeout(() => (child.kill(), ok("still running")), 10000);
+    child.on("exit", (c) => (clearTimeout(timer), ok(c)));
+  });
+  assert.equal(code, 0);
+  assert.match(output, /no browser/);
 });
 
 test("a phone shot is 393 × 852 at its scale, with the insets in the page; a window shot is its viewport", async () => {

@@ -255,7 +255,7 @@ export class DeviceFrame extends HTMLElement {
     const src = this.getAttribute("src");
     const title = this.getAttribute("title") || "";
     const vp = size(this.getAttribute("viewport"), this.device === "phone" ? { w: PHONE.w, h: PHONE.h - PHONE.top - PHONE.bottom } : { w: 1280, h: 800 });
-    const live = src ? `<iframe class="live" part="page" src="${encodeURI(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
+    const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
       `<style>${css}</style>` +
       (this.device === "phone"

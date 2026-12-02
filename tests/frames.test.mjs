@@ -146,6 +146,15 @@ test("a window has a title bar with its title, and a live window keeps its viewp
   await page.close();
 });
 
+test("a live page's address is used as written, not encoded a second time", async () => {
+  const page = await open(`<device-frame src="/demo/app.html?next=a%2Fb&amp;q=1"></device-frame>`);
+  assert.equal(
+    await page.evaluate(() => document.querySelector("device-frame").shadowRoot.querySelector("iframe").getAttribute("src")),
+    "/demo/app.html?next=a%2Fb&q=1",
+  );
+  await page.close();
+});
+
 test("a title cannot write markup into the frame", async () => {
   const page = await open(`<device-frame device="window" title="&lt;img src=x onerror=window.hit=1&gt;"><img src="/demo/screens/window-light.png" alt=""></device-frame>`);
   await page.waitForTimeout(100);

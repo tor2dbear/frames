@@ -33,8 +33,26 @@ export const PHONE = { width: 393, height: 852, insets: { top: 59, right: 0, bot
 export const WINDOW = { width: 1280, height: 800 };
 
 // env(safe-area-inset-*) as the device would answer it, in any stylesheet or inline style.
+// The whole env() is replaced, fallback included, and a fallback may hold functions of its own
+// (`env(safe-area-inset-top, var(--x, 0px))`): the parentheses are counted, not matched by a
+// pattern, or the first ")" inside the fallback ends the match and leaves `59px)` behind.
 export function withInsets(text, insets = PHONE.insets) {
-  return text.replace(/env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,[^)]*)?\)/g, (_, side) => `${insets[side]}px`);
+  const start = /env\(\s*safe-area-inset-(top|right|bottom|left)\b/g;
+  let out = "";
+  let from = 0;
+  for (let m; (m = start.exec(text)); ) {
+    let depth = 1;
+    let i = m.index + 4; // just inside "env("
+    while (i < text.length && depth) {
+      if (text[i] === "(") depth++;
+      else if (text[i] === ")") depth--;
+      i++;
+    }
+    if (depth) break; // unbalanced: leave the rest as it is
+    out += text.slice(from, m.index) + `${insets[m[1]]}px`;
+    from = start.lastIndex = i;
+  }
+  return out + text.slice(from);
 }
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
@@ -61,9 +79,12 @@ export async function capture(config, { cwd = process.cwd() } = {}) {
   await mkdir(out, { recursive: true });
   const server = config.serve ? await serve(resolve(cwd, config.serve)) : null;
   const base = server ? `http://localhost:${server.address().port}` : config.base || "";
-  const browser = await chromium.launch();
   const written = [];
+  let browser;
+  // The launch is inside the try: a browser that will not start must not leave the server
+  // listening, or a caller that catches the error is left with a process that never exits.
   try {
+    browser = await chromium.launch();
     for (const shot of config.shots) {
       for (const theme of shot.themes || ["light", "dark"]) {
         const phone = (shot.device || "phone") === "phone";
@@ -93,8 +114,11 @@ export async function capture(config, { cwd = process.cwd() } = {}) {
       }
     }
   } finally {
-    await browser.close();
-    server?.close();
+    await browser?.close();
+    if (server) {
+      server.closeAllConnections();
+      await new Promise((ok) => server.close(ok));
+    }
   }
   return written;
 }

@@ -250,8 +250,21 @@ export class DeviceFrame extends HTMLElement {
     this.resize.disconnect();
   }
 
-  attributeChangedCallback() {
-    if (this.isConnected) this.render();
+  // The clock and the title change in place: rebuilding the frame would replace a live page's
+  // iframe, which reloads it and loses its state, scroll and whatever was being done in it.
+  attributeChangedCallback(name, before, after) {
+    if (!this.isConnected || before === after) return;
+    const root = this.shadowRoot;
+    if (name === "time" && root.querySelector(".time")) {
+      root.querySelector(".time").textContent = after || "9:41";
+    } else if (name === "title" && root.firstChild) {
+      const bar = root.querySelector(".bar > span:last-child");
+      if (bar) bar.textContent = after || "";
+      const live = root.querySelector(".live");
+      if (live) live.title = after || "Live page";
+    } else {
+      this.render();
+    }
   }
 
   get device() {

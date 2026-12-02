@@ -155,6 +155,23 @@ test("a live page's address is used as written, not encoded a second time", asyn
   await page.close();
 });
 
+test("changing the clock or the title keeps a live page as it is", async () => {
+  const page = await open(`<device-frame src="/demo/app.html" title="One"></device-frame>`);
+  await page.frameLocator("device-frame >> iframe").locator("h1").waitFor();
+  await page.evaluate(() => (document.querySelector("device-frame").shadowRoot.querySelector("iframe").contentWindow.marker = 1));
+  await page.evaluate(() => {
+    const f = document.querySelector("device-frame");
+    f.setAttribute("time", "10:09");
+    f.setAttribute("title", "Two");
+  });
+  const after = await page.evaluate(() => {
+    const r = document.querySelector("device-frame").shadowRoot;
+    return [r.querySelector(".time").textContent, r.querySelector("iframe").title, r.querySelector("iframe").contentWindow.marker];
+  });
+  assert.deepEqual(after, ["10:09", "Two", 1]);
+  await page.close();
+});
+
 test("a title cannot write markup into the frame", async () => {
   const page = await open(`<device-frame device="window" title="&lt;img src=x onerror=window.hit=1&gt;"><img src="/demo/screens/window-light.png" alt=""></device-frame>`);
   await page.waitForTimeout(100);

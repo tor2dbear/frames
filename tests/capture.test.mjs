@@ -18,6 +18,20 @@ test("env(safe-area-inset-*) becomes the device's insets, with or without a fall
   assert.equal(withInsets("a: max(env(safe-area-inset-bottom, calc(1px + 2px)), 8px)"), "a: max(34px, 8px)");
 });
 
+test("a phone shot follows a redirect, so relative links resolve against the page's own address", async () => {
+  const out = mkdtempSync(join(tmpdir(), "frames-redirect-"));
+  let seen = null;
+  await capture(
+    {
+      out,
+      serve: "demo",
+      shots: [{ name: "r", url: "/sub", device: "phone", themes: ["light"], prepare: async (page) => (seen = await page.evaluate(() => [location.pathname, getComputedStyle(document.querySelector("header")).paddingTop])) }],
+    },
+    { cwd: root },
+  );
+  assert.deepEqual(seen, ["/sub/", "59px"]);
+});
+
 test("a browser that will not start leaves no server listening", async () => {
   // Measured the way it is felt: a caller that catches the error must still be able to exit.
   // Before the fix the server kept the process alive forever.

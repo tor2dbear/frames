@@ -25,7 +25,7 @@
 // in the picture: <device-frame> draws it, in the visitor's theme.
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -60,6 +60,11 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 function serve(dir) {
   const server = createServer(async (req, res) => {
     let path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
+    // A folder asked for without its slash is redirected, as static hosts do.
+    if (!path.endsWith("/") && (await stat(join(dir, path)).catch(() => null))?.isDirectory()) {
+      res.writeHead(301, { location: path + "/" });
+      return res.end();
+    }
     if (path.endsWith("/")) path += "index.html";
     try {
       const body = await readFile(join(dir, path));
@@ -100,7 +105,10 @@ export async function capture(config, { cwd = process.cwd() } = {}) {
           await page.route("**/*", async (route) => {
             const type = route.request().resourceType();
             if (type !== "document" && type !== "stylesheet") return route.continue();
-            const res = await route.fetch();
+            // A redirect is passed through as one: fulfilled here with the final page instead, the
+            // browser would keep the first address and resolve relative links against it.
+            const res = await route.fetch({ maxRedirects: 0 });
+            if (res.status() >= 300 && res.status() < 400) return route.fulfill({ response: res });
             return route.fulfill({ response: res, body: withInsets(await res.text()) });
           });
         }

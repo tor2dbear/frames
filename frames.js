@@ -23,6 +23,8 @@
 //   ink      the status bar's colour: "auto" (default: follows prefers-color-scheme), "black"
 //            or "white"
 //   title    the window's title; for a live page, also the iframe's accessible name
+//   finish   the phone's metal: "black" (default), "natural", "white" or "desert"
+//   glare    "off" leaves the glass without its faint reflection
 //
 // Custom properties
 //   --frame-width   the element's width (phone 18rem, window 100%)
@@ -52,25 +54,37 @@ const css = `
 [hidden] { display: none !important; }
 
 /* ——— Phone ——— */
+/* Titanium, in four finishes: a highlight, the metal, and its shade. */
+:host { --metal-hi: #6e6e73; --metal: #3a3a3d; --metal-lo: #1c1c1e; }
+:host([finish="natural"]) { --metal-hi: #dad6cf; --metal: #a9a49c; --metal-lo: #75716a; }
+:host([finish="white"])   { --metal-hi: #f6f4f0; --metal: #dcd9d3; --metal-lo: #b0aca5; }
+:host([finish="desert"])  { --metal-hi: #e6cfb5; --metal: #c4a787; --metal-lo: #8c7257; }
 .phone {
   position: relative;
-  padding: calc(${PHONE.bezel} * var(--u));
+  padding: calc(2.2 * var(--u));
   border-radius: calc(${PHONE.radius + PHONE.bezel} * var(--u));
-  background: #0b0b0c;
-  /* The band of metal round the glass: a lighter edge, then the black of the bezel. */
+  /* The rim: light where it turns towards you, darker where it turns away. */
+  background: linear-gradient(155deg, var(--metal-hi) 0%, var(--metal) 16%, var(--metal-lo) 48%, var(--metal) 84%, var(--metal-hi) 100%);
   box-shadow:
-    inset 0 0 0 calc(1.5 * var(--u)) #3d3d40,
-    inset 0 0 0 calc(3 * var(--u)) #161617,
+    inset 0 0 0 calc(0.4 * var(--u)) rgb(255 255 255 / .35),
+    inset 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / .2),
     var(--frame-shadow);
+}
+/* The black border round the glass, with the glass's own faint edge on its inside. */
+.bezel {
+  padding: calc(${PHONE.bezel - 2.2} * var(--u));
+  border-radius: calc(${PHONE.radius + PHONE.bezel - 2.2} * var(--u));
+  background: #050506;
+  box-shadow: inset 0 0 0 calc(0.6 * var(--u)) #1d1d20;
 }
 .btn {
   position: absolute;
   width: calc(3 * var(--u));
   border-radius: calc(1.5 * var(--u));
-  background: #2a2a2c;
+  box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3);
 }
-.btn.l { left: calc(-2.2 * var(--u)); }
-.btn.r { right: calc(-2.2 * var(--u)); }
+.btn.l { left: calc(-2.2 * var(--u)); background: linear-gradient(90deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
+.btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
 .action { top: calc(118 * var(--u)); height: calc(32 * var(--u)); }
 .up     { top: calc(172 * var(--u)); height: calc(62 * var(--u)); }
 .down   { top: calc(246 * var(--u)); height: calc(62 * var(--u)); }
@@ -116,8 +130,19 @@ const css = `
   height: calc(37 * var(--u));
   margin-left: calc(-62.5 * var(--u));
   border-radius: calc(18.5 * var(--u));
-  background: #000;
+  /* The front camera behind the glass, at the island's right end: barely there, as on the device. */
+  background: radial-gradient(circle at calc(100% - 18.5 * var(--u)) 50%, #232b3d 0, #11141d calc(2.2 * var(--u)), #060608 calc(4.5 * var(--u)), #000 calc(6 * var(--u)));
 }
+/* Light across the glass, faint enough to read through. glare="off" leaves the screen clean. */
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(118deg, rgb(255 255 255 / .08) 0%, rgb(255 255 255 / .025) 34%, transparent 34.2%);
+}
+:host([glare="off"]) .screen::after { display: none; }
 .icons {
   position: absolute;
   right: 0;
@@ -236,10 +261,12 @@ export class DeviceFrame extends HTMLElement {
       (this.device === "phone"
         ? `<div class="phone" part="device">
             <i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>
-            <div class="screen" part="screen">
-              ${live}
-              <div class="status" aria-hidden="true"><span class="time">${escape(this.getAttribute("time") || "9:41")}</span><span class="island"></span>${ICONS}</div>
-              <div class="home" aria-hidden="true"></div>
+            <div class="bezel">
+              <div class="screen" part="screen">
+                ${live}
+                <div class="status" aria-hidden="true"><span class="time">${escape(this.getAttribute("time") || "9:41")}</span><span class="island"></span>${ICONS}</div>
+                <div class="home" aria-hidden="true"></div>
+              </div>
             </div>
           </div>`
         : `<div class="window" part="device">

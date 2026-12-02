@@ -33,6 +33,8 @@ No build step and no dependencies: one file, for any page. `demo/index.html` sho
 | `time`     | the status bar's clock, `9:41` by default |
 | `ink`      | the status bar's colour: `auto` follows `prefers-color-scheme`, or `black`, `white` |
 | `title`    | the window's title; for a live page, also the iframe's accessible name |
+| `finish`   | the phone's metal: `black` (default), `natural`, `white` or `desert` |
+| `glare`    | `off` leaves the glass without its faint reflection |
 
 | Custom property | |
 | --- | --- |

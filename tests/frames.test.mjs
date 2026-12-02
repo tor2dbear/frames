@@ -93,6 +93,18 @@ test("the status bar's ink follows the theme, unless it is set", async () => {
   assert.equal(await ink("dark", 'ink="black"'), "rgb(0, 0, 0)");
 });
 
+test("the metal follows finish, and glare can be switched off", async () => {
+  const page = await open(`<device-frame>${IMG}</device-frame><device-frame finish="natural" glare="off">${IMG}</device-frame>`);
+  const [black, natural] = await page.evaluate(() =>
+    [...document.querySelectorAll("device-frame")].map((f) => getComputedStyle(f).getPropertyValue("--metal").trim()));
+  assert.equal(black, "#3a3a3d");
+  assert.equal(natural, "#a9a49c");
+  const glare = await page.evaluate(() =>
+    [...document.querySelectorAll("device-frame")].map((f) => getComputedStyle(f.shadowRoot.querySelector(".screen"), "::after").display));
+  assert.deepEqual(glare, ["block", "none"]);
+  await page.close();
+});
+
 test("the clock says what it is given", async () => {
   const page = await open(`<device-frame time="10:09">${IMG}</device-frame>`);
   assert.equal(await page.evaluate(() => document.querySelector("device-frame").shadowRoot.querySelector(".time").textContent), "10:09");

@@ -519,8 +519,22 @@ test("the shadow lies at the base and never above the phone; tipping back only s
   const left = await shadowAround("--frame-tilt-y: -30deg");
   for (const [name, s] of Object.entries({ upright, tipped, right, left })) assert.ok(s.above < 1, `${name}: nothing above the phone: ${JSON.stringify(s)}`);
   assert.ok(upright.below > 5, `upright: at the base: ${upright.below}`);
-  assert.ok(tipped.below > 2 && tipped.below < upright.below, `tipped back: still at the base, lighter: ${tipped.below} against ${upright.below}`);
+  assert.ok(tipped.below > upright.below * 0.6, `tipped back: still at the base, about as strong: ${tipped.below} against ${upright.below}`);
   assert.ok(right.left > right.right + 3, `turned right, the shadow is behind it, on the left: ${JSON.stringify(right)}`);
   assert.ok(right.below < 1 && left.below < 1, `turned, nothing under it: ${right.below}, ${left.below}`);
   assert.ok(left.right > left.left + 3, `turned left, on the right: ${JSON.stringify(left)}`);
+});
+
+test("scroll='rise': the further the phone is tipped back, the wider its shadow spreads at the base", async () => {
+  // Darkness just past the phone's bottom corners, at the base: only a spreading shadow reaches there.
+  const past = async (style) => {
+    const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 140px 220px"><device-frame finish="white" style="--frame-width: 12rem; --frame-depth: 0px; ${style}">${IMG}</device-frame></div>`, { viewport: { width: 760, height: 900 } });
+    await page.waitForFunction(() => document.querySelector("img").complete);
+    const d = await page.evaluate(() => { const r = document.querySelector("device-frame").shadowRoot.querySelector("[part=device]").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    const [l, r] = await darkness(page, [[d.x - 30, d.y + d.h, 20, 12], [d.x + d.w + 10, d.y + d.h, 20, 12]]);
+    await page.close();
+    return (l + r) / 2;
+  };
+  const seen = [await past(""), await past("--frame-tilt-x: 15deg"), await past("--frame-tilt-x: 30deg")];
+  assert.ok(seen[1] > seen[0] && seen[2] > seen[1] + 1, `wider as it tips back: ${seen.map((s) => s.toFixed(1)).join(" ")}`);
 });

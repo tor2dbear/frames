@@ -54,6 +54,13 @@
   .pair { display: grid; gap: 2.5rem; margin-top: 2rem; align-items: start; }
   @media (min-width: 52rem) { .pair { grid-template-columns: auto 1fr; } }
 
+  /* A posed device reaches past its box; the gaps leave it room. */
+  .poses { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 3rem 4.5rem; margin-top: 2.5rem; padding: 1rem 0; }
+  .poses figure { margin: 0; display: grid; gap: 1.5rem; justify-items: center; }
+  .poses figcaption { color: var(--ink-3); font-size: .85rem; }
+  .pairs { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(1.5rem, 5vw, 4rem); margin-top: 3rem; padding: 1rem clamp(0rem, 3vw, 2rem); }
+  @media (max-width: 40rem) { .pairs { grid-template-columns: 1fr; justify-items: center; } }
+
   table { border-collapse: collapse; width: 100%; margin-top: 1.25rem; font-size: .95rem; }
   th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-weight: 600; white-space: nowrap; }
@@ -138,6 +145,37 @@
   </section>
 
   <section>
+    <h2>Tilted</h2>
+    <p><code>tilt="left"</code>, <code>"right"</code> or <code>"back"</code> poses the device, and <code>--frame-rotate</code>, <code>--frame-tilt-x</code>, <code>--frame-tilt-y</code> and <code>--frame-skew-x</code>/<code>-y</code> fine-tune it. The element keeps its place in the page. The shadow falls down the page as if onto a surface, rather than turning with the device.</p>
+    <pre><code>&lt;device-frame tilt="left"&gt;…&lt;/device-frame&gt;
+&lt;device-frame style="--frame-rotate: -8deg"&gt;…&lt;/device-frame&gt;
+&lt;device-frame device="window" style="--frame-tilt-y: 18deg; --frame-tilt-x: 8deg"&gt;…&lt;/device-frame&gt;</code></pre>
+    <div class="poses">
+      <figure>
+        <device-frame tilt="right" style="--frame-width: 12rem"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone turned to the right." loading="lazy"></picture></device-frame>
+        <figcaption><code>tilt="right"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame style="--frame-width: 12rem; --frame-rotate: -8deg"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone turned a little in the page." loading="lazy"></picture></device-frame>
+        <figcaption><code>--frame-rotate: -8deg</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame tilt="back" style="--frame-width: 12rem"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone leaning back." loading="lazy"></picture></device-frame>
+        <figcaption><code>tilt="back"</code></figcaption>
+      </figure>
+    </div>
+    <div class="pairs">
+      <device-frame device="window" style="--frame-tilt-y: 18deg; --frame-tilt-x: 8deg; --frame-rotate: -2deg">
+        <picture><source srcset="demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/window-light.png" width="2560" height="1600" alt="Tides in a window, turned towards the phone." loading="lazy"></picture>
+      </device-frame>
+      <device-frame tilt="left" finish="natural" style="--frame-width: 11rem">
+        <picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone, turned towards the window." loading="lazy"></picture>
+      </device-frame>
+    </div>
+    <p class="note">A window and a phone facing each other: one turned with <code>--frame-tilt-y: 18deg</code>, the other with <code>tilt="left"</code>. Find a pose of your own in the <a href="demo/tilt.html">tilt playground</a>.</p>
+  </section>
+
+  <section>
     <h2>Attributes</h2>
     <table>
       <tr><th><code>device</code></th><td><code>phone</code> (default) or <code>window</code></td></tr>
@@ -148,7 +186,13 @@
       <tr><th><code>ink</code></th><td>the status bar's colour: <code>auto</code>, <code>black</code> or <code>white</code></td></tr>
       <tr><th><code>glare</code></th><td><code>off</code> leaves the glass without its reflection</td></tr>
       <tr><th><code>title</code></th><td>the window's title, and a live page's accessible name</td></tr>
+      <tr><th><code>tilt</code></th><td>a pose: <code>left</code>, <code>right</code> or <code>back</code></td></tr>
       <tr><th><code>--frame-width</code></th><td>the frame's width; everything scales with it</td></tr>
+      <tr><th><code>--frame-rotate</code></th><td>turns the device in the page, e.g. <code>-8deg</code></td></tr>
+      <tr><th><code>--frame-tilt-x</code>, <code>-y</code></th><td>tips it back (x) or turns it to the side (y), in perspective</td></tr>
+      <tr><th><code>--frame-skew-x</code>, <code>-y</code></th><td>slants it, as <code>skewX()</code> and <code>skewY()</code> do</td></tr>
+      <tr><th><code>--frame-perspective</code></th><td>the eye's distance, <code>400cqw</code> by default, or <code>none</code></td></tr>
+      <tr><th><code>--frame-cast</code></th><td>a posed device's shadow, as <code>drop-shadow()</code>s that fall down the page</td></tr>
     </table>
   </section>
 

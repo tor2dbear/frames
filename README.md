@@ -35,14 +35,60 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 | `title`    | the window's title; for a live page, also the iframe's accessible name |
 | `finish`   | the phone's metal: `black` (default), `natural`, `white`, `desert`, `purple` or `gold` |
 | `glare`    | `off` leaves the glass without its faint reflection |
+| `tilt`     | a pose: `left`, `right` or `back` (see [Tilted](#tilted)) |
 
 | Custom property | |
 | --- | --- |
 | `--frame-width`  | the frame's width: `18rem` for a phone, `100%` for a window. Everything else scales with it |
-| `--frame-shadow` | the shadow under the device |
+| `--frame-shadow` | the shadow under a flat device, as a `box-shadow` |
 | `--frame-screen` | the screen behind a live page's status bar |
 
 `::part(device)`, `::part(screen)`, `::part(bar)` and `::part(page)` reach inside for anything else.
+
+### Tilted
+
+A device can be turned, tilted in perspective and slanted, for a mockup that is not a flat
+phone standing straight up. `tilt` gives a pose; the custom properties set one, or adjust a
+`tilt` in the element's own style.
+
+```html
+<device-frame tilt="left">…</device-frame>
+<device-frame style="--frame-rotate: -8deg">…</device-frame>
+<device-frame device="window" style="--frame-tilt-y: 18deg; --frame-tilt-x: 8deg">…</device-frame>
+<device-frame tilt="right" style="--frame-rotate: 0deg">…</device-frame>   <!-- the preset, unturned -->
+```
+
+| | |
+| --- | --- |
+| `tilt="left"`, `"right"` | turned 24° to face left or right, tipped back 6°, and turned 3° in the page |
+| `tilt="back"` | leaning back 34°, like a phone propped on a desk |
+| `--frame-rotate` | turns the device in the page's plane |
+| `--frame-tilt-x` | tips it about its horizontal axis: positive leans the top away |
+| `--frame-tilt-y` | turns it about its vertical axis: positive faces it to the right |
+| `--frame-skew-x`, `--frame-skew-y` | slants it, as `skewX()` and `skewY()` do |
+| `--frame-perspective` | how far away the eye is: `400cqw`, four times the frame's width, so a small frame tilts like a large one; `none` for no foreshortening |
+| `--frame-cast` | the shadow a posed device casts, as a `filter` of `drop-shadow()`s |
+
+Only the device moves. The element keeps its place and size in the page, so nothing around it
+shifts, and a turned or tilted device can reach a little past its box: leave it some room. A
+live page inside is laid out and scaled just as it is when flat.
+
+**The shadow falls onto the page.** A `box-shadow` turns and foreshortens with whatever it is
+on, like a sticker. A posed device therefore casts its shadow instead: a silhouette in the same
+pose, hidden behind the device, shadowed by a filter that works in the page's space. The shadow
+falls down the page in the outline's shape, whichever way the device is turned. A flat device
+keeps `--frame-shadow` as before; the cast fades in over the first few degrees of any pose, and
+`--frame-cast` sets it: `--frame-cast: drop-shadow(0 2rem 2rem rgb(0 0 0 / .3))`.
+
+**Sharpness.** A flat frame's transform is a 2D identity – `rotateX(0)` is not a 3D transform to
+a browser – so it is not drawn in 3D and looks as it did before poses. A
+tilted one is drawn in 3D by the browser, which re-rasterises it at its size on screen; the
+component sets no `will-change`, which would fix the resolution at the flat size and soften the
+side a tilt brings nearer. The device itself never passes through a filter. Nothing animates, so
+there is nothing to stop for `prefers-reduced-motion`; a page that animates the properties
+should honour it itself.
+
+[`demo/tilt.html`](demo/tilt.html) has every property on a slider.
 
 A phone's screen is 393 × 852 points with a Dynamic Island. A picture fills it, cut from the top
 if its shape differs. A live page is drawn at its own viewport and scaled to the frame, so it
@@ -82,8 +128,9 @@ frame.
 ## Tests
 
 `npm test`, in Chromium via Playwright: the frame's geometry at two widths, a picture filling the
-screen, the status bar's ink in both themes, a live page's scale and place, the window, and the
-capture's sizes and insets.
+screen, the status bar's ink in both themes, a live page's scale and place, the window, poses
+(the box kept, the turn about the centre, the live page's scale under a pose or a page's own
+transform, the shadow falling down the page), and the capture's sizes and insets.
 
 ## Roadmap
 

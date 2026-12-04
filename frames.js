@@ -25,11 +25,25 @@
 //   title    the window's title; for a live page, also the iframe's accessible name
 //   finish   the phone's metal: "black" (default), "natural", "white", "desert", "purple" or "gold"
 //   glare    "off" leaves the glass without its faint reflection
+//   tilt     a pose: "left", "right" or "back". It sets the --frame-tilt-*, --frame-rotate and
+//            --frame-skew-* below, and the element's own style overrides any one of them
 //
 // Custom properties
-//   --frame-width   the element's width (phone 18rem, window 100%)
-//   --frame-shadow  the drop shadow under the device
-//   --frame-screen  the screen behind a live page's status bar (phone)
+//   --frame-width        the element's width (phone 18rem, window 100%)
+//   --frame-shadow       the shadow under a flat device, as a box-shadow
+//   --frame-screen       the screen behind a live page's status bar (phone)
+//   --frame-rotate       turns the device in the page's plane, e.g. -6deg
+//   --frame-tilt-x       tips it about its horizontal axis: positive leans the top away
+//   --frame-tilt-y       turns it about its vertical axis: positive faces it to the right
+//   --frame-skew-x/-y    slants it, as skewX() and skewY() do
+//   --frame-perspective  how far away the eye is from a tilted device: 400cqw, four times the
+//                        frame's width, by default; none for no foreshortening at all
+//   --frame-cast         the shadow a posed device casts on the page, as a filter of drop-shadow()s.
+//                        Its offset is the page's, not the device's: it falls down the page
+//                        whichever way the device is turned
+//
+// A pose moves only the picture of the device: the element keeps its place and size in the page,
+// and a live page inside is laid out and scaled exactly as it is when flat.
 
 const PHONE = { w: 393, h: 852, bezel: 12, radius: 55, top: 54, bottom: 34 };
 
@@ -39,19 +53,61 @@ const css = `
   --frame-shadow: 0 2.5rem 4rem -2rem rgb(0 0 0 / .35), 0 .75rem 1.5rem -1rem rgb(0 0 0 / .25);
   --ink: #000;
   --frame-screen: #fff;
+  --frame-cast: drop-shadow(0 1.75rem 1.5rem rgb(0 0 0 / .24)) drop-shadow(0 .5rem .6rem rgb(0 0 0 / .14));
+  --radius: calc(${PHONE.radius + PHONE.bezel} * var(--u));
   display: inline-block;
   container-type: inline-size;
   width: var(--frame-width, 18rem);
   vertical-align: top;
   line-height: 0;
 }
-:host([device="window"]) { width: var(--frame-width, 100%); }
+:host([device="window"]) { width: var(--frame-width, 100%); --radius: 0.6rem; }
 :host([ink="white"]) { --ink: #fff; }
 @media (prefers-color-scheme: dark) {
   :host { --frame-screen: #000; }
   :host(:not([ink])), :host([ink="auto"]) { --ink: #fff; }
 }
 [hidden] { display: none !important; }
+
+/* ——— Pose ———
+   The device can be turned, tilted and slanted. Only the device is transformed, never the host,
+   so the element keeps its box and nothing around it moves, a page's own transform on the element
+   still applies, and the live page's scale is measured from the untransformed screen.
+   A flat frame's transform is a 2D identity – rotateX(0) is not a 3D transform to a browser – so
+   it is not drawn in 3D and looks as it did before poses. */
+:host([tilt="left"])  { --frame-tilt-y: -24deg; --frame-tilt-x: 6deg; --frame-rotate: 3deg; }
+:host([tilt="right"]) { --frame-tilt-y: 24deg; --frame-tilt-x: 6deg; --frame-rotate: -3deg; }
+:host([tilt="back"])  { --frame-tilt-x: 34deg; }
+.stage {
+  position: relative;
+  perspective: var(--frame-perspective, 400cqw);
+  --pose:
+    rotateX(var(--frame-tilt-x, 0deg)) rotateY(var(--frame-tilt-y, 0deg))
+    rotate(var(--frame-rotate, 0deg))
+    skew(var(--frame-skew-x, 0deg), var(--frame-skew-y, 0deg));
+  /* 0 for a flat device, 1 once it is turned a few degrees any way. cos() rather than the angles
+     themselves: it takes an angle and gives a number, and an angle cannot yet be divided by one
+     everywhere. */
+  --posed: clamp(0, (1 - cos(var(--frame-tilt-x, 0deg)) * cos(var(--frame-tilt-y, 0deg)) * cos(var(--frame-rotate, 0deg)) * cos(var(--frame-skew-x, 0deg)) * cos(var(--frame-skew-y, 0deg))) * 1000, 1);
+}
+.stage > [part="device"] {
+  transform: var(--pose);
+  /* No will-change: it would freeze the layer's resolution at its flat size and blur the side that
+     a tilt brings nearer. The device has no back to show, so past 90 degrees it is gone rather than
+     drawn mirrored. */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* Two shadows, one at a time. A flat device keeps its box-shadow, exactly as before. A posed one
+   would carry a box-shadow along like a sticker – turned with it, foreshortened with it – so it
+   casts one instead: a silhouette in the device's pose, a little smaller than the device and hidden
+   behind it, shadowed by a filter on a parent that is not posed. The filter works in the page's
+   space, so the shadow falls down the page in the shape of the posed outline. The device itself
+   never goes through a filter, which would soften its text. */
+.flat, .cast { position: absolute; inset: 0; pointer-events: none; }
+.flat { border-radius: var(--radius); box-shadow: var(--frame-shadow); opacity: calc(1 - var(--posed)); }
+.cast { perspective: var(--frame-perspective, 400cqw); filter: var(--frame-cast); opacity: var(--posed); }
+.cast i { position: absolute; inset: 0; border-radius: var(--radius); background: #000; transform: var(--pose) scale(.92); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 
 /* ——— Phone ——— */
 /* Titanium, in four finishes: a highlight, the metal, and its shade. */
@@ -64,15 +120,15 @@ const css = `
 .phone {
   position: relative;
   padding: calc(2.2 * var(--u));
-  border-radius: calc(${PHONE.radius + PHONE.bezel} * var(--u));
+  border-radius: var(--radius);
   /* The rim: light where it turns towards you, darker where it turns away. */
   background: linear-gradient(155deg, var(--metal-hi) 0%, var(--metal) 16%, var(--metal-lo) 48%, var(--metal) 84%, var(--metal-hi) 100%);
   box-shadow:
     /* A fine line of the finish's own highlight round the outside, where the edge catches light. */
     0 0 0 calc(0.5 * var(--u)) color-mix(in srgb, var(--metal-hi) 70%, transparent),
     inset 0 0 0 calc(0.4 * var(--u)) rgb(255 255 255 / .35),
-    inset 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / .2),
-    var(--frame-shadow);
+    inset 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / .2);
+  /* --frame-shadow is drawn by .flat, behind: see Pose. */
 }
 /* The black border round the glass, with the glass's own faint edge on its inside. */
 .bezel {
@@ -181,10 +237,11 @@ const css = `
 
 /* ——— Window ——— */
 .window {
-  border-radius: 0.6rem;
+  position: relative;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--frame-screen);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .12), var(--frame-shadow);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .12);
 }
 .bar {
   position: relative;
@@ -199,7 +256,7 @@ const css = `
 }
 @media (prefers-color-scheme: dark) {
   .bar { background: #262624; color: #a9a59e; }
-  .window { box-shadow: 0 0 0 1px rgb(255 255 255 / .12), var(--frame-shadow); }
+  .window { box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
 }
 /* Three neutral dots: a window, without claiming to be any one system's. */
 .dots { position: absolute; left: 0.8rem; top: 50%; display: flex; gap: 0.4rem; transform: translateY(-50%); }
@@ -277,7 +334,7 @@ export class DeviceFrame extends HTMLElement {
     const vp = size(this.getAttribute("viewport"), this.device === "phone" ? { w: PHONE.w, h: PHONE.h - PHONE.top - PHONE.bottom } : { w: 1280, h: 800 });
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
-      `<style>${css}</style>` +
+      `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i></i></div>` +
       (this.device === "phone"
         ? `<div class="phone" part="device">
             <i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>
@@ -292,7 +349,8 @@ export class DeviceFrame extends HTMLElement {
         : `<div class="window" part="device">
             <div class="bar" part="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${escape(title)}</span></div>
             <div class="view" part="screen" ${src ? `style="aspect-ratio: ${vp.w} / ${vp.h}"` : ""}>${live}</div>
-          </div>`);
+          </div>`) +
+      `</div>`;
     this.resize.disconnect();
     if (src) {
       this.viewportWidth = vp.w;
@@ -301,10 +359,15 @@ export class DeviceFrame extends HTMLElement {
   }
 
   // The live page keeps its own viewport; only its picture is scaled to the screen.
+  // The screen's width is its layout width, before any transform. getBoundingClientRect() is the
+  // box a transformed screen covers on the page: wider when the device is turned, narrower when it
+  // is tilted, and wrong too when the page transforms the element or one of its ancestors. Not
+  // clientWidth or offsetWidth either: integers, off by a fraction. The computed width is the used
+  // width, fractions and all, and ignores transforms.
   fit() {
     const frame = this.shadowRoot.querySelector(".live");
     const box = this.shadowRoot.querySelector(".screen, .view");
-    if (frame && box) frame.style.transform = `scale(${box.getBoundingClientRect().width / this.viewportWidth})`; // not clientWidth: an integer, and off by a fraction
+    if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) / this.viewportWidth})`;
   }
 }
 

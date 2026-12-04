@@ -195,3 +195,100 @@ test("the showcase: every frame draws, the finish buttons change every phone, no
   assert.deepEqual([...hosts], [new URL(origin).host]);
   await page.close();
 });
+
+// ——— Poses ———
+
+const fitScale = (page, i = 0) =>
+  page.evaluate((i) => {
+    const r = document.querySelectorAll("device-frame")[i].shadowRoot;
+    return [Number(/scale\(([^)]+)\)/.exec(r.querySelector("iframe").style.transform)[1]), parseFloat(getComputedStyle(r.querySelector(".screen, .view")).width)];
+  }, i);
+
+test("a live page in a posed frame is scaled to the screen's own width, not to the box it covers", async () => {
+  // Turned 90 degrees, the screen covers a box as wide as it is tall; tilted, a narrower one.
+  // Either would have been taken for the screen's width.
+  for (const pose of ["--frame-rotate: 90deg", "--frame-tilt-y: 50deg; --frame-tilt-x: 20deg", "--frame-skew-x: 20deg"]) {
+    const page = await open(`<device-frame src="/demo/app.html" style="--frame-width: 20rem; ${pose}"></device-frame>
+      <device-frame device="window" src="/demo/app.html" viewport="1000x500" style="--frame-width: 500px; ${pose}"></device-frame>`);
+    await page.frameLocator("device-frame >> iframe").first().locator("h1").waitFor();
+    for (const [i, vw] of [[0, 393], [1, 1000]]) {
+      const [scale, width] = await fitScale(page, i);
+      assert.ok(Math.abs(scale * vw - width) < 0.01, `${pose}, frame ${i}: ${scale} × ${vw} against ${width}`);
+    }
+    const covered = await rect(page, "device-frame >> .screen");
+    assert.ok(Math.abs(covered.w - (await fitScale(page))[1]) > 5, `${pose}: the pose does change the covered box (${covered.w})`);
+    await page.close();
+  }
+});
+
+test("a page that transforms the element itself does not change the live page's scale", async () => {
+  const page = await open(`<div style="transform: scale(.5) rotate(10deg)"><device-frame src="/demo/app.html" style="--frame-width: 20rem"></device-frame></div>`);
+  await page.frameLocator("device-frame >> iframe").locator("h1").waitFor();
+  const [scale, width] = await fitScale(page);
+  assert.ok(Math.abs(scale * 393 - width) < 0.01, `${scale} × 393 against ${width}`);
+  await page.close();
+});
+
+test("a pose keeps the element's box, and turns the device about its centre", async () => {
+  const page = await open(`<div style="display:flex"><device-frame>${IMG}</device-frame><device-frame tilt="left">${IMG}</device-frame><device-frame style="--frame-rotate: 90deg">${IMG}</device-frame><span>after</span></div>`);
+  const hosts = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+    const h = f.getBoundingClientRect();
+    const d = f.shadowRoot.querySelector("[part=device]").getBoundingClientRect();
+    return { w: h.width, h: h.height, cx: h.x + h.width / 2 - (d.x + d.width / 2), cy: h.y + h.height / 2 - (d.y + d.height / 2), dw: d.width, dh: d.height };
+  }));
+  for (const h of hosts) assert.ok(Math.abs(h.w - hosts[0].w) < 0.01 && Math.abs(h.h - hosts[0].h) < 0.01, "same box, posed or not");
+  assert.ok(Math.abs(hosts[2].cx) < 0.5 && Math.abs(hosts[2].cy) < 0.5, "turned about its centre");
+  assert.ok(Math.abs(hosts[2].dw - hosts[0].dh) < 1 && Math.abs(hosts[2].dh - hosts[0].dw) < 1, "a quarter turn lies the phone on its side");
+  await page.close();
+});
+
+test("a flat frame keeps its box-shadow and an identity transform; a posed one casts its shadow instead", async () => {
+  const page = await open(`<device-frame>${IMG}</device-frame><device-frame tilt="right">${IMG}</device-frame>
+    <device-frame tilt="right" style="--frame-tilt-y: 0deg; --frame-tilt-x: 0deg; --frame-rotate: 0deg">${IMG}</device-frame>
+    <device-frame device="window" style="--frame-rotate: -5deg">${IMG}</device-frame>`);
+  const states = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+    const r = f.shadowRoot;
+    return { transform: getComputedStyle(r.querySelector("[part=device]")).transform, flat: getComputedStyle(r.querySelector(".flat")).opacity, cast: getComputedStyle(r.querySelector(".cast")).opacity };
+  }));
+  assert.deepEqual(states[0], { transform: "matrix(1, 0, 0, 1, 0, 0)", flat: "1", cast: "0" }, "flat: as before poses");
+  assert.match(states[1].transform, /^matrix3d/);
+  assert.deepEqual([states[1].flat, states[1].cast], ["0", "1"]);
+  assert.deepEqual(states[2], states[0], "the element's own style overrides the preset");
+  assert.deepEqual([states[3].flat, states[3].cast], ["0", "1"], "a window too");
+  await page.close();
+});
+
+test("a posed device's shadow falls down the page, whichever way the device is turned", async () => {
+  // A quarter turn: a box-shadow carried along with the device would fall to its side.
+  const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 200px"><device-frame finish="white" style="--frame-rotate: 90deg; --frame-width: 12rem">${IMG}</device-frame></div>`, { viewport: { width: 900, height: 900 } });
+  await page.waitForFunction(() => document.querySelector("img").complete);
+  const d = await page.evaluate(() => {
+    const r = document.querySelector("device-frame").shadowRoot.querySelector("[part=device]").getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  });
+  const png = (await page.screenshot()).toString("base64");
+  // Mean darkness of a strip 12 px deep just outside each side, read back through a canvas.
+  const dark = await page.evaluate(async ({ png, d }) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${png}`;
+    await img.decode();
+    const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const mean = (x, y, w, h) => {
+      const p = g.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h)).data;
+      let s = 0;
+      for (let i = 0; i < p.length; i += 4) s += 255 - (p[i] + p[i + 1] + p[i + 2]) / 3;
+      return s / (p.length / 4);
+    };
+    const m = 12, gap = 8;
+    return {
+      below: mean(d.x + d.w * 0.2, d.y + d.h + gap, d.w * 0.6, m),
+      above: mean(d.x + d.w * 0.2, d.y - gap - m, d.w * 0.6, m),
+      left: mean(d.x - gap - m, d.y + d.h * 0.2, m, d.h * 0.6),
+      right: mean(d.x + d.w + gap, d.y + d.h * 0.2, m, d.h * 0.6),
+    };
+  }, { png, d });
+  assert.ok(dark.below > 3 * Math.max(dark.left, dark.right, dark.above) && dark.below > 4, JSON.stringify(dark));
+  await page.close();
+});

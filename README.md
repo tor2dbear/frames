@@ -72,8 +72,11 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-cast` | the shadow a posed device casts, as a `filter` of `drop-shadow()`s |
 
 Only the device moves. The element keeps its place and size in the page, so nothing around it
-shifts, and a turned or tilted device can reach a little past its box: leave it some room. A
-live page inside is laid out and scaled just as it is when flat.
+shifts. A tilt never makes the device larger: it is moved back until its nearest corner lies in
+the page's plane, so perspective only shrinks what turns away, and a tilted device stays within
+its box. Turning it in the page (`--frame-rotate`) does reach past the box, as any rotated
+rectangle does, and so do a slant and a phone's side: leave those some room. A live page inside
+is laid out and scaled just as it is when flat.
 
 **The shadow falls onto the page.** A `box-shadow` turns and foreshortens with whatever it is
 on, like a sticker. A posed device therefore casts its shadow instead: a silhouette in the same

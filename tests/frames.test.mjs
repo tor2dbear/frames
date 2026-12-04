@@ -385,14 +385,35 @@ test("scroll='turn' turns the phone from one side to the other as it passes; scr
   const leaving = await swingAt(page, 1000 + h - 20);
   assert.ok(entering[0] > 0.8 && Math.abs(centred[0]) < 0.05 && leaving[0] < -0.8, `turn: ${[entering[0], centred[0], leaving[0]]}`);
   assert.ok(entering[1] > 0.8 && Math.abs(centred[1]) < 0.05 && Math.abs(leaving[1]) < 0.05, `rise: ${[entering[1], centred[1], leaving[1]]}`);
-  // And the pose really moves: turned while entering, flat when centred.
+  // And the pose really moves, the sides and the buttons with it: turned while entering, flat when centred.
+  const sweeps = () => page.evaluate(() => ["side", "keys.sweep"].map((c) =>
+    Number(/\)\s+(-?[\d.e-]+)px/.exec(getComputedStyle(document.querySelector("device-frame").shadowRoot.querySelector("." + c)).filter)[1])));
   await swingAt(page, 1000 - 800 + 20);
   assert.match(await page.evaluate(() => getComputedStyle(document.querySelector("device-frame").shadowRoot.querySelector("[part=device]")).transform), /^matrix3d/);
+  const turned = await sweeps();
+  assert.ok(turned.every((x) => Math.abs(x) > 0.01), `sides and buttons swept while turned: ${turned}`);
+  await swingAt(page, 1000 + h / 2 - 400);
+  assert.ok((await sweeps()).every((x) => Math.abs(x) < 0.01), "and not when upright");
   await page.close();
 });
 
 test("with reduced motion, a scrolling frame keeps its still pose", async () => {
   const page = await open(SCROLLING, { viewport: { width: 800, height: 800 }, reducedMotion: "reduce" });
   for (const top of [220, 1000, 1300]) assert.deepEqual(await swingAt(page, top), [0, 0], `at ${top}`);
+  await page.close();
+});
+
+test("perspective never makes a tilted device larger than its box: its nearest corner lies in the page", async () => {
+  const page = await open(`<div style="display: flex; gap: 100px; padding: 100px">
+    <device-frame tilt="back">${IMG}</device-frame><device-frame tilt="left">${IMG}</device-frame>
+    <device-frame style="--frame-tilt-x: -40deg; --frame-tilt-y: 30deg; --frame-depth: 0px">${IMG}</device-frame>
+    <device-frame device="window" style="--frame-width: 400px; --frame-tilt-x: 40deg">${IMG}</device-frame></div>`, { viewport: { width: 1600, height: 1200 } });
+  const seen = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+    const h = f.getBoundingClientRect(), d = f.shadowRoot.querySelector("[part=device]").getBoundingClientRect();
+    return { w: d.width / h.width, h: d.height / h.height };
+  }));
+  for (const [i, s] of seen.entries()) assert.ok(s.w <= 1.002 && s.h <= 1.002, `frame ${i}: ${JSON.stringify(s)}`);
+  // Leaning back, the bottom edge is the nearest and keeps the full width.
+  assert.ok(seen[0].w > 0.995, `leaning back keeps its width: ${seen[0].w}`);
   await page.close();
 });

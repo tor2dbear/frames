@@ -20,7 +20,8 @@ Chromium; screenshots in this folder.
 
 Added in the same PR: depth (`--frame-depth`, a tilted phone shows its sides and buttons, swept
 with drop-shadows from one silhouette; a window has none) and scroll (`scroll="rise|turn"`, `--frame-scroll-angle`, a CSS
-scroll timeline, still under reduced motion).
+scroll timeline, still under reduced motion). A tilt is pushed back until its nearest corner lies in the page, so
+perspective never makes it larger than its box.
 
 ## To check on a real iPhone and in Safari
 - Text and the screenshot are sharp on a tilted frame (Safari rasterises 3D layers its own way).

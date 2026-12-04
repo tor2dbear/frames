@@ -93,7 +93,17 @@ const css = `
   /* The tilts: the page's, plus what scrolling adds (see Scroll). */
   --tx: calc(var(--frame-tilt-x, 0deg) + var(--swing-x, 0deg));
   --ty: calc(var(--frame-tilt-y, 0deg) + var(--swing-y, 0deg));
+  /* How far the nearest corner of a tilted device comes towards the eye: the corners (±w/2, ±h/2)
+     turned in the page by r, then by rotateY and rotateX, come forward by
+     x (sin r sin x - cos r sin y cos x) + y (cos r sin x + sin r sin y cos x). The pose moves the
+     device back that far, so that corner lies in the page's plane: perspective then only ever
+     shrinks, and a tilted device is never larger than a flat one, nor wider than its box for it. */
+  --r: var(--frame-rotate, 0deg);
+  --near-a: calc(sin(var(--r)) * sin(var(--tx)) - cos(var(--r)) * sin(var(--ty)) * cos(var(--tx)));
+  --near-b: calc(cos(var(--r)) * sin(var(--tx)) + sin(var(--r)) * sin(var(--ty)) * cos(var(--tx)));
+  --near: calc(50cqw * max(var(--near-a), -1 * var(--near-a)) + var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw) / 2 * max(var(--near-b), -1 * var(--near-b)));
   --pose:
+    translateZ(calc(var(--near) * -1))
     rotateX(var(--tx)) rotateY(var(--ty))
     rotate(var(--frame-rotate, 0deg))
     skew(var(--frame-skew-x, 0deg), var(--frame-skew-y, 0deg));
@@ -149,7 +159,8 @@ const css = `
     drop-shadow(calc(2 * var(--bx)) calc(2 * var(--by)) 0 var(--c))
     drop-shadow(calc(4 * var(--bx)) calc(4 * var(--by)) 0 var(--c))
     drop-shadow(calc(8 * var(--bx)) calc(8 * var(--by)) 0 var(--c))
-    drop-shadow(calc(16 * var(--bx)) calc(16 * var(--by)) 0 var(--c));
+    drop-shadow(calc(16 * var(--bx)) calc(16 * var(--by)) 0 var(--c))
+    blur(var(--soft, 0px));
 }
 /* The swept layer is larger than what it draws and clear at its edge. A layer drawn in 3D into a
    filter has hard, unsmoothed edges in Chromium; a shape drawn inside the layer does not. */
@@ -165,8 +176,9 @@ const css = `
 .side > i > b { border-radius: var(--radius); background: var(--c); }
 
 /* The buttons stand on the side, a third of the way back and a third of the depth wide: each a
-   sweep of its own outline, a shade lighter than the side. A flat phone shows them as before, from the
-   front, standing out past its edge; the two cross over as the phone turns. */
+   sweep of its own outline. They are only hinted at, as a photograph shows them: the side's own
+   metal a shade lighter, in every finish, with soft edges. A flat phone shows them as before, from
+   the front, standing out past its edge; the two cross over as the phone turns. */
 .btn {
   position: absolute;
   width: calc(3 * var(--u));
@@ -176,7 +188,7 @@ const css = `
 .btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
 .keys.front { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); opacity: calc(1 - var(--posed)); }
 .keys.front .btn { box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3); }
-.keys.sweep { --from: .3; --to: .65; --c: color-mix(in srgb, var(--metal) 70%, var(--metal-hi)); opacity: var(--posed); }
+.keys.sweep { --from: .3; --to: .65; --c: var(--metal); --soft: calc(0.7 * var(--u)); opacity: calc(0.85 * var(--posed)); }
 /* Seen nearly edge on, a button is a pixel or so wide, narrower than the rounding between the
    sweep's copies: wider inwards, they overlap. Its inner part lies on the side, just nearer the front. */
 .keys.sweep .btn { background: var(--c); width: calc(8 * var(--u)); }
@@ -387,7 +399,7 @@ export class DeviceFrame extends HTMLElement {
       document.head.append(style);
     }
     // One observer per frame: a live page is drawn at its own viewport and scaled to the
-    // screen, so the scale has to follow the frame's width.
+    // screen, so the scale has to follow the frame's width; and a tilt needs the device's height.
     this.resize = new ResizeObserver(() => this.fit());
   }
 
@@ -448,6 +460,7 @@ export class DeviceFrame extends HTMLElement {
           </div>`) +
       `</div>`;
     this.resize.disconnect();
+    this.resize.observe(this.shadowRoot.querySelector("[part=device]"));
     if (src) {
       this.viewportWidth = vp.w;
       this.resize.observe(this.shadowRoot.querySelector(".screen, .view"));
@@ -460,7 +473,10 @@ export class DeviceFrame extends HTMLElement {
   // is tilted, and wrong too when the page transforms the element or one of its ancestors. Not
   // clientWidth or offsetWidth either: integers, off by a fraction. The computed width is the used
   // width, fractions and all, and ignores transforms.
+  // The device's height, untransformed, for the pose to keep a tilted device within its size.
   fit() {
+    const device = this.shadowRoot.querySelector("[part=device]");
+    if (device) this.shadowRoot.querySelector(".stage").style.setProperty("--device-h", getComputedStyle(device).height);
     const frame = this.shadowRoot.querySelector(".live");
     const box = this.shadowRoot.querySelector(".screen, .view");
     if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) / this.viewportWidth})`;

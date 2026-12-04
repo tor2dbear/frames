@@ -51,7 +51,7 @@
   const code = document.querySelector("pre code");
   function update() {
     const set = [];
-    for (const input of form.elements) {
+    for (const input of form.querySelectorAll("input")) {
       const value = input.value + input.dataset.unit;
       input.previousElementSibling.value = value;
       stage.style.setProperty(input.name, value);

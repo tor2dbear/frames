@@ -292,3 +292,21 @@ test("a posed device's shadow falls down the page, whichever way the device is t
   assert.ok(dark.below > 3 * Math.max(dark.left, dark.right, dark.above) && dark.below > 4, JSON.stringify(dark));
   await page.close();
 });
+
+test("the tilt playground: its sliders pose the frames and write the markup to copy", async () => {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${origin}/demo/tilt.html`);
+  await page.locator('input[name="--frame-rotate"]').fill("12");
+  const [code, output, transform] = await page.evaluate(() => [
+    document.querySelector("pre code").textContent,
+    document.querySelector("output").value,
+    getComputedStyle(document.querySelector("device-frame").shadowRoot.querySelector("[part=device]")).transform,
+  ]);
+  assert.deepEqual(errors, []);
+  assert.match(code, /--frame-rotate: 12deg/);
+  assert.equal(output, "12deg");
+  assert.match(transform, /^matrix3d/);
+  await page.close();
+});

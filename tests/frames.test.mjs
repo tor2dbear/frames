@@ -355,16 +355,17 @@ test("a tilted phone shows its side on the side that turns towards you, and only
 test("leaning back shows the bottom edge; a flat phone has no depth to show, and a window none at all", async () => {
   const page = await open(`<device-frame tilt="back">${IMG}</device-frame><device-frame>${IMG}</device-frame><div style="--frame-depth: 0px"><device-frame tilt="back">${IMG}</device-frame></div>
     <device-frame device="window" tilt="left" style="--frame-depth: 10cqw">${IMG}</device-frame>`);
-  const backs = await page.evaluate(() => [...document.querySelectorAll("device-frame:not([device])")].map((f) => {
-    // The first drop-shadow's offset, resolved to pixels: 1/31 of the way to the back.
-    const [x, y] = /\)\s+(-?[\d.e-]+)px\s+(-?[\d.e-]+)px/.exec(getComputedStyle(f.shadowRoot.querySelector(".side")).filter).slice(1).map(Number);
-    return [x * 31, y * 31];
-  }));
+  // How far the bottom side reaches below the front, on the page: its strip's projected height.
+  const bottoms = await page.evaluate(() => [...document.querySelectorAll("device-frame:not([device])")].map((f) =>
+    f.shadowRoot.querySelectorAll(".body i")[2].getBoundingClientRect().height));
   const host = await rect(page, "device-frame");
-  assert.ok(Math.abs(backs[0][0]) < 0.01 && backs[0][1] > 0.115 * host.w * Math.sin((34 * Math.PI) / 180) - 0.5, `leaning back: ${backs[0]}`);
-  assert.deepEqual(backs[1].map(Math.abs), [0, 0], "flat");
-  assert.deepEqual(backs[2].map(Math.abs), [0, 0], "a depth set on a parent applies");
-  assert.equal(await page.evaluate(() => document.querySelector("device-frame[device=window]").shadowRoot.querySelector(".sweep")), null, "a window has no depth, even when given one");
+  const expected = 0.115 * host.w * Math.sin((34 * Math.PI) / 180);
+  // Without perspective it would reach depth × sin 34°; perspective draws its far edge in towards
+  // the middle, by a third here.
+  assert.ok(bottoms[0] > expected * 0.5 && bottoms[0] < expected * 1.02, `leaning back: ${bottoms[0]} against at most ${expected}`);
+  assert.ok(bottoms[1] < 0.01, `flat: ${bottoms[1]}`);
+  assert.ok(bottoms[2] < 0.01, `a depth set on a parent applies: ${bottoms[2]}`);
+  assert.equal(await page.evaluate(() => document.querySelector("device-frame[device=window]").shadowRoot.querySelector(".body, .k")), null, "a window has no depth, even when given one");
   await page.close();
 });
 
@@ -386,9 +387,10 @@ test("scroll='turn' turns the phone from one side to the other as it passes; scr
   assert.ok(entering[0] > 0.8 && Math.abs(centred[0]) < 0.05 && leaving[0] < -0.8, `turn: ${[entering[0], centred[0], leaving[0]]}`);
   assert.ok(entering[1] > 0.8 && Math.abs(centred[1]) < 0.05 && Math.abs(leaving[1]) < 0.05, `rise: ${[entering[1], centred[1], leaving[1]]}`);
   // And the pose really moves, the sides and the buttons with it: turned while entering, flat when centred.
+  // The right side's strip, seen from the front: as wide as the turn shows it. And a button's depth.
   const sweeps = () => page.evaluate(() => {
     const r = document.querySelector("device-frame").shadowRoot;
-    return [Number(/\)\s+(-?[\d.e-]+)px/.exec(getComputedStyle(r.querySelector(".side")).filter)[1]), parseFloat(getComputedStyle(r.querySelector(".k")).width)];
+    return [r.querySelectorAll(".body i")[1].getBoundingClientRect().width, parseFloat(getComputedStyle(r.querySelector(".k")).width)];
   });
   await swingAt(page, 1000 - 800 + 20);
   assert.match(await page.evaluate(() => getComputedStyle(document.querySelector("device-frame").shadowRoot.querySelector("[part=device]")).transform), /^matrix3d/);
@@ -417,5 +419,25 @@ test("perspective never makes a tilted device larger than its box: its nearest c
   for (const [i, s] of seen.entries()) assert.ok(s.w <= 1.002 && s.h <= 1.002, `frame ${i}: ${JSON.stringify(s)}`);
   // Leaning back, the bottom edge is the nearest and keeps the full width.
   assert.ok(seen[0].w > 0.995, `leaning back keeps its width: ${seen[0].w}`);
+  await page.close();
+});
+
+test("the side grows smoothly as the phone turns: never back, never in jumps", async () => {
+  // Measured in pixels, where it is seen: how far the side reaches past the front's right edge,
+  // turn by turn. A side drawn with rounded offsets grew in jumps and shrank in between.
+  const page = await open(`<style>body { margin: 0; background: #fff; padding: 60px 200px }</style><device-frame finish="black" style="--frame-width: 16rem; --frame-cast: none">${IMG}</device-frame>`, { viewport: { width: 800, height: 760 }, deviceScaleFactor: 2 });
+  await page.waitForFunction(() => document.querySelector("img").complete);
+  const seen = [];
+  for (let a = 10; a <= 16; a += 0.5) {
+    await page.evaluate((a) => document.querySelector("device-frame").style.setProperty("--frame-tilt-y", `-${a}deg`), a);
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    const d = await page.evaluate(() => { const r = document.querySelector("device-frame").shadowRoot.querySelector("[part=device]").getBoundingClientRect(); return { right: r.right, mid: r.top + r.height / 2 }; });
+    // At twice the pixels: 40 device pixels, starting just past the front's edge.
+    const x = Math.floor(d.right * 2) + 2;
+    const [dark] = await darkness(page, [[x, d.mid * 2, 40, 1]]);
+    seen.push((x + (dark / 255) * 40) / 2 - d.right); // where the dark run ends, past the front's edge
+  }
+  for (let i = 1; i < seen.length; i++) assert.ok(seen[i] >= seen[i - 1] - 0.05, `step ${i}: ${seen.map((s) => s.toFixed(2)).join(" ")}`);
+  assert.ok(seen.at(-1) - seen[0] > 1.5, `it grows: ${seen.map((s) => s.toFixed(2)).join(" ")}`);
   await page.close();
 });

@@ -111,12 +111,8 @@ const css = `
      themselves: it takes an angle and gives a number, and an angle cannot yet be divided by one
      everywhere. */
   --posed: clamp(0, (1 - cos(var(--tx)) * cos(var(--ty)) * cos(var(--frame-rotate, 0deg)) * cos(var(--frame-skew-x, 0deg)) * cos(var(--frame-skew-y, 0deg))) * 1000, 1);
-  /* Where the back of the device lands on the page, relative to its front: the device's depth
-     along its normal, which rotateY and rotateX turn to (sin y, -sin x cos y). Turning in the
-     page's plane and slanting leave the normal where it is. */
+  /* How deep the phone is drawn: its depth once it is posed, none while it is flat. */
   --depth: calc(var(--frame-depth, var(--depth-default)) * var(--posed));
-  --back-x: calc(var(--depth) * sin(var(--ty)) * -1);
-  --back-y: calc(var(--depth) * sin(var(--tx)) * cos(var(--ty)));
 }
 .stage > [part="device"] {
   transform: var(--pose);
@@ -138,42 +134,31 @@ const css = `
 .cast i { position: absolute; inset: 0; border-radius: var(--radius); background: #000; transform: var(--pose) scale(.92); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 
 /* ——— Depth ———
-   A posed phone has sides. Under a tilt the back of the device is its front moved along the page
-   by (--back-x, --back-y), so the sides are the front's outline swept from one to the other. One
-   silhouette in the device's pose, behind it, is swept by drop-shadow()s in the page's space, each
-   doubling the copies before it: five give 32, one layer for the whole side rather than 32 layers
-   in 3D. The side is one shade of the finish, between the metal and its shade: the front edge's
-   highlight line is its only light. A flat device has no depth to show: the
-   offsets are 0 and the copies lie under the device. A window has none at all: it is not drawn.
-
-   A sweep runs from --from to --to of the depth (0 the front, 1 the back), in the colour --c. */
-.sweep {
+   A tilted phone is a solid: its sides are built in 3D, in a layer that shares the device's pose
+   (preserve-3d). Each is a strip as deep as the phone, standing on the front's outline at right
+   angles to it: four for the straight sides, nine for each rounded corner. Real transforms, so the
+   sides grow smoothly as the phone turns, in true perspective, and a side turned away shows its
+   back and is not drawn. Each strip is lit by the way it faces – from above: the top and the upper
+   corners lighter, the bottom darker – a little lighter along the front edge, darker towards the
+   back. A flat phone has no depth: the strips are 0 deep. A window has none at all: none are drawn.
+   Strips are a little longer than their facet, so that neighbours overlap and leave no seam. */
+.body { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); transform-style: preserve-3d; }
+.body i {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  perspective: var(--frame-perspective, 400cqw);
-  --bx: calc(var(--back-x) * (var(--to) - var(--from)) / 31);
-  --by: calc(var(--back-y) * (var(--to) - var(--from)) / 31);
-  filter:
-    drop-shadow(var(--bx) var(--by) 0 var(--c))
-    drop-shadow(calc(2 * var(--bx)) calc(2 * var(--by)) 0 var(--c))
-    drop-shadow(calc(4 * var(--bx)) calc(4 * var(--by)) 0 var(--c))
-    drop-shadow(calc(8 * var(--bx)) calc(8 * var(--by)) 0 var(--c))
-    drop-shadow(calc(16 * var(--bx)) calc(16 * var(--by)) 0 var(--c))
-    blur(var(--soft, 0px));
-}
-/* The swept layer is larger than what it draws and clear at its edge. A layer drawn in 3D into a
-   filter has hard, unsmoothed edges in Chromium; a shape drawn inside the layer does not. */
-.sweep > i {
-  position: absolute;
-  inset: calc(-6 * var(--u));
-  transform: var(--pose) translateZ(calc(var(--depth) * var(--from) * -1));
+  left: calc(var(--x) * var(--u) - var(--len) * var(--u) / 2);
+  top: calc(var(--y) * var(--u) - var(--depth) / 2);
+  width: calc(var(--len) * var(--u));
+  height: var(--depth);
+  /* Its facing, from straight up (1) to straight down (0). */
+  --lit: calc(0.5 - 0.5 * sin(var(--a)));
+  --c: color-mix(in srgb, var(--metal-hi) calc(var(--lit) * 55%), color-mix(in srgb, var(--metal) 60%, var(--metal-lo)));
+  background: linear-gradient(var(--c), var(--c) 70%, color-mix(in srgb, var(--c) 70%, #000));
+  box-shadow: inset 0 calc(0.4 * var(--u)) 0 color-mix(in srgb, var(--metal-hi) 60%, transparent);
+  /* Stand it on its point of the outline, at right angles to the front, facing outwards (--a). */
+  transform: translateZ(calc(var(--depth) * -.5)) rotate(calc(var(--a) - 90deg)) rotateX(-90deg);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.sweep > i > * { position: absolute; inset: calc(6 * var(--u)); }
-.side { --from: 0; --to: 1; --c: color-mix(in srgb, var(--metal) 55%, var(--metal-lo)); }
-.side > i > b { border-radius: var(--radius); background: var(--c); }
 
 /* A flat phone shows its buttons from the front, standing out past its edge. */
 .btn {
@@ -384,6 +369,23 @@ const ICONS = `<svg class="icons" viewBox="0 0 120 12" aria-hidden="true">
 // The action button and the volume buttons on the left, the side button on the right.
 const BUTTONS = `<i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>`;
 
+// The phone's sides: one strip on each straight side and nine round each corner, given as the
+// centre of the facet (x, y), its length and the way it faces (0 to the right, 90 down), in the
+// frame's units, 417 × 876 with corners of 67.
+const SIDES = (() => {
+  const W = PHONE.w + 2 * PHONE.bezel, H = PHONE.h + 2 * PHONE.bezel, R = PHONE.radius + PHONE.bezel, N = 9, step = 90 / N;
+  const strip = (x, y, len, a) => `<i style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--len:${len.toFixed(2)};--a:${a}deg"></i>`;
+  const out = [strip(W / 2, 0, W - 2 * R + 2, -90), strip(W, H / 2, H - 2 * R + 2, 0), strip(W / 2, H, W - 2 * R + 2, 90), strip(0, H / 2, H - 2 * R + 2, 180)];
+  const corners = [[W - R, R, -90], [W - R, H - R, 0], [R, H - R, 90], [R, R, 180]]; // centre, and the angle the corner starts at
+  const chord = 2 * R * Math.sin((step / 2) * Math.PI / 180), mid = R * Math.cos((step / 2) * Math.PI / 180);
+  for (const [cx, cy, from] of corners)
+    for (let k = 0; k < N; k++) {
+      const a = from + step * (k + 0.5), r = (a * Math.PI) / 180;
+      out.push(strip(cx + mid * Math.cos(r), cy + mid * Math.sin(r), chord + 1.5, a));
+    }
+  return out.join("");
+})();
+
 // <picture> is slotted as a whole, and ::slotted cannot reach the <img> inside it, so that one
 // rule lives in the document. Added once, whichever frame is defined first.
 const LIGHT_DOM = "device-frame picture > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }";
@@ -453,7 +455,7 @@ export class DeviceFrame extends HTMLElement {
     this.shadowRoot.innerHTML =
       `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i></i></div>` +
       (this.device === "phone"
-        ? `<div class="sweep side" aria-hidden="true"><i><b></b></i></div>
+        ? `<div class="body" aria-hidden="true">${SIDES}</div>
            <div class="keys side3d" aria-hidden="true">${BUTTONS.replaceAll('class="btn', 'class="k')}</div>
            <div class="keys front" aria-hidden="true">${BUTTONS}</div>`
         : "") +

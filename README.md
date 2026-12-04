@@ -91,16 +91,14 @@ tilted one is drawn in 3D by the browser, which re-rasterises it at its size on 
 component sets no `will-change`, which would fix the resolution at the flat size and soften the
 side a tilt brings nearer. The device itself never passes through a filter.
 
-**Depth.** A tilted phone shows its sides: the side that turns towards you, in one shade of the
-finish's metal, with its buttons on it: pills centred on the side, shaded, in the side's own
-plane and perspective. A window is a picture of
-a window on a screen and has no depth. Under a
-tilt the back of the device is its front moved across the page, so the sides are the front's
-outline swept from one to the other. The component draws that sweep with one silhouette and a
-chain of `drop-shadow()`s that each double the copies before it, one extra layer rather than a
-stack of thirty in 3D. The buttons are real 3D elements, turned a quarter onto the side, so a
-button on a side turned away is not drawn. Only tilts show depth: a phone turned in the page's plane has no side to
-show.
+**Depth.** A tilted phone is a solid. Its sides are built in 3D in the device's own pose: a strip
+as deep as the phone on each straight side and nine round each corner, each standing on the
+front's outline at right angles to it, so they grow smoothly as the phone turns, in true
+perspective, and a side turned away is not drawn. Each strip is lit by the way it faces, from
+above: the top and the upper corners lighter, the bottom darker. The buttons are pills on the
+side, in its plane, with a light edge above and a dark rim on their shadow side. A window is a
+picture of a window on a screen and has no depth. Only tilts show depth: a phone turned in the
+page's plane has no side to show.
 
 [`demo/tilt.html`](demo/tilt.html) has every property on a slider.
 

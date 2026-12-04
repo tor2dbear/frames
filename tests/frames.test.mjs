@@ -273,7 +273,8 @@ test("the shadow changes smoothly as the phone turns through upright", async () 
   // It used to switch from one kind of shadow to another within a few degrees of upright.
   const seen = [];
   for (const a of [-4, -2, 0, 2, 4]) seen.push((await shadowUnder(`--frame-tilt-y: ${a}deg`)).middle);
-  for (let i = 1; i < seen.length; i++) assert.ok(Math.abs(seen[i] - seen[i - 1]) < 1.5, `turn by turn: ${seen.map((s) => s.toFixed(1)).join(" ")}`);
+  // A turn fades the shadow at the base, steadily: no jump between two degrees.
+  for (let i = 1; i < seen.length; i++) assert.ok(Math.abs(seen[i] - seen[i - 1]) < 8, `turn by turn: ${seen.map((s) => s.toFixed(1)).join(" ")}`);
   assert.ok(seen[2] > 10, `and there is one: ${seen[2]}`);
 });
 
@@ -520,5 +521,6 @@ test("the shadow lies at the base and never above the phone; tipping back only s
   assert.ok(upright.below > 5, `upright: at the base: ${upright.below}`);
   assert.ok(tipped.below > 2 && tipped.below < upright.below, `tipped back: still at the base, lighter: ${tipped.below} against ${upright.below}`);
   assert.ok(right.left > right.right + 3, `turned right, the shadow is behind it, on the left: ${JSON.stringify(right)}`);
+  assert.ok(right.below < 1 && left.below < 1, `turned, nothing under it: ${right.below}, ${left.below}`);
   assert.ok(left.right > left.left + 3, `turned left, on the right: ${JSON.stringify(left)}`);
 });

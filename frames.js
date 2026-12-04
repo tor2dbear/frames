@@ -132,7 +132,8 @@ const css = `
    darker contact shadow where it stands, as wide as the device looks there, and a longer shadow
    reaching out from the base; it never rises above the base. Tipping the device back keeps that
    shadow as it is, only softer and lighter. Turning it to the side adds a shadow behind it: its
-   own outline, in its pose, on the side away from where it faces, soft. Rotating it in the page
+   own outline, in its pose, on the side away from where it faces, soft, and the shadow at its base
+   fades out: it stands, it does not lie. Rotating it in the page
    lengthens the shadow. It falls straight down by default, to the side with --frame-light, and
    --frame-lift raises the device off the surface, the shadow dropping and softening with it.
    Where the base is follows from the angles, in CSS, so the shadow keeps to the base through a
@@ -154,6 +155,9 @@ const css = `
      back or turned, which soften it. */
   --lean: calc(0.6 * var(--sin-r));
   --turn: calc(max(sin(var(--ty)), -1 * sin(var(--ty))) + max(sin(var(--tx)), -1 * sin(var(--tx))));
+  /* Turned to the side, the device has its shadow behind it, not under it: the shadow at the
+     base fades out by about 20 degrees of turn. */
+  --at-base: max(0, 1 - 3 * max(sin(var(--ty)), -1 * sin(var(--ty))));
   /* Light from the side comes in low, and casts a longer shadow. */
   --reach: calc((var(--S) * (0.14 + 0.3 * var(--lean)) + var(--lift)) * (1 + 1.5 * max(sin(var(--frame-light, 0deg)), -1 * sin(var(--frame-light, 0deg)))));
 }
@@ -172,17 +176,16 @@ const css = `
   transform: skewX(var(--frame-light, 0deg));
   background: radial-gradient(50% 100% at 50% 0, var(--c), color-mix(in srgb, var(--c) 55%, transparent) 45%, transparent);
   filter: blur(calc(0.3rem + var(--reach) * 0.1 + var(--S) * 0.04 * var(--turn)));
-  opacity: calc(1 - 0.35 * var(--turn));
+  opacity: calc((1 - 0.35 * var(--turn)) * var(--at-base));
 }
 /* A turned device's shadow behind it: its outline in its pose, moved away from where it faces – by
-   a quarter of its height for a quarter turn – and a little down, very soft, and only as strong as
-   the turn. */
+   a quarter of its height for a quarter turn – very soft, and only as strong as the turn. */
 .cast .behind {
   position: absolute;
   inset: 0;
   border-radius: var(--radius);
   background: var(--c);
-  transform: translate(calc(sin(var(--ty)) * var(--S) * -0.25), calc(var(--S) * 0.05 + var(--lift))) var(--pose) scale(.92);
+  transform: translate(calc(sin(var(--ty)) * var(--S) * -0.25), var(--lift)) var(--pose) scale(.92);
   filter: blur(calc(var(--S) * 0.07 + var(--lift) * 0.4));
   opacity: min(0.55, 1.4 * max(sin(var(--ty)), -1 * sin(var(--ty))));
 }
@@ -195,7 +198,7 @@ const css = `
   border-radius: 50%;
   background: var(--c);
   filter: blur(calc(0.15rem + var(--S) * (0.012 + 0.025 * var(--turn)) + var(--lift) * 0.35));
-  opacity: calc(0.85 - 0.3 * var(--lean) - 0.35 * var(--turn));
+  opacity: calc((0.85 - 0.3 * var(--lean) - 0.35 * var(--turn)) * var(--at-base));
 }
 
 /* ——— Depth ———

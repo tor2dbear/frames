@@ -130,8 +130,8 @@ const css = `
 }
 /* The shadow. The device floats --frame-lift in front of the page, lit from above (or from
    --frame-light), and its shadow is its own outline, in its pose, laid flat on the page below it.
-   It also follows the way the device faces: towards the side a turn brings forward, up behind the
-   device as it tips back, and down to its base as it stands up again. One transform, so the shadow
+   It also follows the device's pose: behind a turned device, on the side away from where it faces,
+   up behind it as it tips back, and down to its base as it stands up again. One transform, so the shadow
    turns, stretches and moves with the device, flat or tilted, scrolling or still, and never
    switches from one kind to another.
    Two of them: a soft one, and a close one where the device is nearest the page. The device itself
@@ -141,10 +141,10 @@ const css = `
   --slope: .6;
   --light-x: calc(sin(var(--frame-light, 0deg)) * var(--slope));
   --light-y: calc(cos(var(--frame-light, 0deg)) * var(--slope));
-  /* Where the device faces, on the page, times how far the shadow follows it: half the device's
-     height for a quarter turn. */
+  /* How far the shadow follows the pose: a quarter of the device's height for a quarter turn;
+     sideways away from where it faces, up as it tips back. */
   --follow: calc(var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw) / 4);
-  --face-x: calc(sin(var(--ty)) * var(--follow));
+  --face-x: calc(sin(var(--ty)) * var(--follow) * -1);
   --face-y: calc(sin(var(--tx)) * cos(var(--ty)) * var(--follow) * -1);
 }
 .flat, .cast { position: absolute; inset: 0; pointer-events: none; }

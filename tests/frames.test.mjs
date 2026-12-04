@@ -517,9 +517,9 @@ test("scroll='rise': tipped back, the shadow lies up behind the phone; upright, 
   assert.ok(upright.below > tipped.below + 3, `below: ${upright.below} upright against ${tipped.below} tipped`);
 });
 
-test("scroll='turn': the shadow lies towards the side the phone is turned to", async () => {
+test("scroll='turn': the shadow falls behind the phone, on the side away from where it faces", async () => {
   const right = await shadowAround("--frame-tilt-y: 30deg");
   const left = await shadowAround("--frame-tilt-y: -30deg");
-  assert.ok(right.right > right.left + 5, `turned right: ${JSON.stringify(right)}`);
-  assert.ok(left.left > left.right + 5, `turned left: ${JSON.stringify(left)}`);
+  assert.ok(right.left > right.right + 5, `turned right, the shadow is on the left: ${JSON.stringify(right)}`);
+  assert.ok(left.right > left.left + 5, `turned left, the shadow is on the right: ${JSON.stringify(left)}`);
 });

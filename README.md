@@ -96,8 +96,8 @@ is laid out and scaled just as it is when flat.
 
 The device floats `--frame-lift` in front of the page, lit from above or from `--frame-light`, and
 its shadow is its own outline, in its pose, laid on the page below it. The shadow also follows the
-way the device faces: towards the side a turn brings forward, up behind the device as it tips
-back, and down to its base as it stands up again. So it turns, stretches and moves with the device,
+pose: behind a turned device, on the side away from where it faces; up behind the device as it
+tips back, and down to its base as it stands up again. So it turns, stretches and moves with the device,
 flat or tilted, still or scrolling, and never switches from one kind of shadow to another; a
 `box-shadow` would turn and foreshorten with the device like a sticker. The three properties set it
 per frame, or for every frame in a section:

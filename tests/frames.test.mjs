@@ -538,3 +538,12 @@ test("scroll='rise': the further the phone is tipped back, the wider its shadow 
   const seen = [await past(""), await past("--frame-tilt-x: 15deg"), await past("--frame-tilt-x: 30deg")];
   assert.ok(seen[1] > seen[0] && seen[2] > seen[1] + 1, `wider as it tips back: ${seen.map((s) => s.toFixed(1)).join(" ")}`);
 });
+
+test("a window's title bar is as it was on a wide window, and smaller, in proportion, on a narrow one", async () => {
+  const page = await open(`<device-frame device="window" title="Wide" style="--frame-width: 1100px">${IMG}</device-frame>
+    <device-frame device="window" title="Narrow" style="--frame-width: 360px">${IMG}</device-frame>`, { viewport: { width: 1300, height: 1400 } });
+  const bars = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => f.shadowRoot.querySelector(".bar").getBoundingClientRect().height));
+  assert.ok(Math.abs(bars[0] - 1.9 * 16) < 0.5, `wide: ${bars[0]}`);
+  assert.ok(bars[1] < bars[0] * 0.65 && bars[1] >= 1.15 * 16 - 0.5, `narrow: ${bars[1]}`);
+  await page.close();
+});

@@ -76,7 +76,7 @@ const css = `
   vertical-align: top;
   line-height: 0;
 }
-:host([device="window"]) { width: var(--frame-width, 100%); --radius: 0.6rem; }
+:host([device="window"]) { width: var(--frame-width, 100%); --radius: clamp(0.35rem, 0.9cqw, 0.6rem); }
 :host([ink="white"]) { --ink: #fff; }
 @media (prefers-color-scheme: dark) {
   :host { --frame-screen: #000; }
@@ -420,15 +420,17 @@ const css = `
   background: var(--frame-screen);
   box-shadow: 0 0 0 1px rgb(0 0 0 / .12);
 }
+/* The title bar follows the window's width between two sizes: as it always was from about 1100px
+   wide, down to about 60 % of that for a narrow one, so it does not crowd a small window. */
 .bar {
   position: relative;
-  height: 1.9rem;
+  height: clamp(1.15rem, 2.8cqw, 1.9rem);
   display: flex;
   align-items: center;
   justify-content: center;
   background: #ebe9e6;
   color: #57544f;
-  font: 500 0.78rem / 1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font: 500 clamp(0.6rem, 1.15cqw, 0.78rem) / 1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   line-height: 1;
 }
 @media (prefers-color-scheme: dark) {
@@ -436,8 +438,8 @@ const css = `
   .window { box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
 }
 /* Three neutral dots: a window, without claiming to be any one system's. */
-.dots { position: absolute; left: 0.8rem; top: 50%; display: flex; gap: 0.4rem; transform: translateY(-50%); }
-.dots i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: currentColor; opacity: .35; }
+.dots { position: absolute; left: clamp(0.5rem, 1.2cqw, 0.8rem); top: 50%; display: flex; gap: clamp(0.25rem, 0.6cqw, 0.4rem); transform: translateY(-50%); }
+.dots i { width: clamp(0.38rem, 0.9cqw, 0.6rem); height: clamp(0.38rem, 0.9cqw, 0.6rem); border-radius: 50%; background: currentColor; opacity: .35; }
 .view { position: relative; overflow: hidden; }
 .view > slot:not([name])::slotted(*) { display: block !important; width: 100% !important; height: auto; }
 .window .live { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }

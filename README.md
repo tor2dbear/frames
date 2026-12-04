@@ -92,12 +92,14 @@ component sets no `will-change`, which would fix the resolution at the flat size
 side a tilt brings nearer. The device itself never passes through a filter.
 
 **Depth.** A tilted phone shows its sides: the side that turns towards you, in one shade of the
-finish's metal, with its buttons standing on it a third of the way back. A window is a picture of
+finish's metal, with its buttons on it: pills centred on the side, shaded, in the side's own
+plane and perspective. A window is a picture of
 a window on a screen and has no depth. Under a
 tilt the back of the device is its front moved across the page, so the sides are the front's
 outline swept from one to the other. The component draws that sweep with one silhouette and a
 chain of `drop-shadow()`s that each double the copies before it, one extra layer rather than a
-stack of thirty in 3D; each button is a sweep of its own. Only tilts show depth: a phone turned in the page's plane has no side to
+stack of thirty in 3D. The buttons are real 3D elements, turned a quarter onto the side, so a
+button on a side turned away is not drawn. Only tilts show depth: a phone turned in the page's plane has no side to
 show.
 
 [`demo/tilt.html`](demo/tilt.html) has every property on a slider.

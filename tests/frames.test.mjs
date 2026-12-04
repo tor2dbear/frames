@@ -386,8 +386,10 @@ test("scroll='turn' turns the phone from one side to the other as it passes; scr
   assert.ok(entering[0] > 0.8 && Math.abs(centred[0]) < 0.05 && leaving[0] < -0.8, `turn: ${[entering[0], centred[0], leaving[0]]}`);
   assert.ok(entering[1] > 0.8 && Math.abs(centred[1]) < 0.05 && Math.abs(leaving[1]) < 0.05, `rise: ${[entering[1], centred[1], leaving[1]]}`);
   // And the pose really moves, the sides and the buttons with it: turned while entering, flat when centred.
-  const sweeps = () => page.evaluate(() => ["side", "keys.sweep"].map((c) =>
-    Number(/\)\s+(-?[\d.e-]+)px/.exec(getComputedStyle(document.querySelector("device-frame").shadowRoot.querySelector("." + c)).filter)[1])));
+  const sweeps = () => page.evaluate(() => {
+    const r = document.querySelector("device-frame").shadowRoot;
+    return [Number(/\)\s+(-?[\d.e-]+)px/.exec(getComputedStyle(r.querySelector(".side")).filter)[1]), parseFloat(getComputedStyle(r.querySelector(".k")).width)];
+  });
   await swingAt(page, 1000 - 800 + 20);
   assert.match(await page.evaluate(() => getComputedStyle(document.querySelector("device-frame").shadowRoot.querySelector("[part=device]")).transform), /^matrix3d/);
   const turned = await sweeps();

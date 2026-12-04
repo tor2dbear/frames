@@ -175,10 +175,7 @@ const css = `
 .side { --from: 0; --to: 1; --c: color-mix(in srgb, var(--metal) 55%, var(--metal-lo)); }
 .side > i > b { border-radius: var(--radius); background: var(--c); }
 
-/* The buttons stand on the side, a third of the way back and a third of the depth wide: each a
-   sweep of its own outline. They are only hinted at, as a photograph shows them: the side's own
-   metal a shade lighter, in every finish, with soft edges. A flat phone shows them as before, from
-   the front, standing out past its edge; the two cross over as the phone turns. */
+/* A flat phone shows its buttons from the front, standing out past its edge. */
 .btn {
   position: absolute;
   width: calc(3 * var(--u));
@@ -188,12 +185,28 @@ const css = `
 .btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
 .keys.front { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); opacity: calc(1 - var(--posed)); }
 .keys.front .btn { box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3); }
-.keys.sweep { --from: .3; --to: .65; --c: var(--metal); --soft: calc(0.7 * var(--u)); opacity: calc(0.85 * var(--posed)); }
-/* Seen nearly edge on, a button is a pixel or so wide, narrower than the rounding between the
-   sweep's copies: wider inwards, they overlap. Its inner part lies on the side, just nearer the front. */
-.keys.sweep .btn { background: var(--c); width: calc(8 * var(--u)); }
-.keys.sweep .btn.l { left: calc(-2.2 * var(--u)); }
-.keys.sweep .btn.r { right: calc(-2.2 * var(--u)); }
+/* A tilted phone has them on its sides: each a pill in the side's own plane – turned a quarter
+   about its long axis, out at the edge, halfway back – so perspective shapes it as it shapes the
+   side, both ways. Its layer shares the device's pose in 3D (preserve-3d), and a button on a side
+   turned away shows its back and is not drawn. Lit from above: a light top edge, and a dark rim
+   below and round it, where it stands out from the side. */
+.keys.side3d { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); transform-style: preserve-3d; }
+.keys.side3d .k {
+  position: absolute;
+  --kw: calc(var(--depth) * .45);
+  width: var(--kw);
+  border-radius: calc(var(--kw) / 2);
+  background: linear-gradient(90deg, var(--metal-lo), var(--metal) 30%, color-mix(in srgb, var(--metal) 75%, var(--metal-hi)) 55%, var(--metal) 80%, var(--metal-lo));
+  box-shadow:
+    inset 0 calc(0.6 * var(--u)) 0 color-mix(in srgb, var(--metal-hi) 70%, transparent),
+    inset 0 calc(-0.8 * var(--u)) 0 rgb(0 0 0 / .35),
+    0 0 0 calc(0.5 * var(--u)) rgb(0 0 0 / .45);
+  opacity: var(--posed);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.keys.side3d .k.l { left: calc(-0.8 * var(--u) - var(--kw) / 2); transform: translateZ(calc(var(--depth) * -.5)) rotateY(-90deg); }
+.keys.side3d .k.r { right: calc(-0.8 * var(--u) - var(--kw) / 2); transform: translateZ(calc(var(--depth) * -.5)) rotateY(90deg); }
 
 /* ——— Scroll ———
    scroll="rise": tipped back as it comes up the page, upright once it reaches the middle.
@@ -441,7 +454,7 @@ export class DeviceFrame extends HTMLElement {
       `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i></i></div>` +
       (this.device === "phone"
         ? `<div class="sweep side" aria-hidden="true"><i><b></b></i></div>
-           <div class="sweep keys" aria-hidden="true"><i><span>${BUTTONS}</span></i></div>
+           <div class="keys side3d" aria-hidden="true">${BUTTONS.replaceAll('class="btn', 'class="k')}</div>
            <div class="keys front" aria-hidden="true">${BUTTONS}</div>`
         : "") +
       (this.device === "phone"

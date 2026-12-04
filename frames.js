@@ -185,7 +185,7 @@ const css = `
 .btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
 .keys.front { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); opacity: calc(1 - var(--posed)); }
 .keys.front .btn { box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3); }
-/* A tilted phone has them on its sides: each a pill in the side's own plane – turned a quarter
+/* A tilted phone has them on its sides: each a rounded key in the side's own plane, most of its depth wide – turned a quarter
    about its long axis, out at the edge, halfway back – so perspective shapes it as it shapes the
    side, both ways. Its layer shares the device's pose in 3D (preserve-3d), and a button on a side
    turned away shows its back and is not drawn. Lit from above: a light top edge, and a dark rim
@@ -193,9 +193,9 @@ const css = `
 .keys.side3d { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); transform-style: preserve-3d; }
 .keys.side3d .k {
   position: absolute;
-  --kw: calc(var(--depth) * .45);
+  --kw: calc(var(--depth) * .62);
   width: var(--kw);
-  border-radius: calc(var(--kw) / 2);
+  border-radius: calc(var(--kw) * .38);
   background: linear-gradient(90deg, var(--metal-lo), var(--metal) 30%, color-mix(in srgb, var(--metal) 75%, var(--metal-hi)) 55%, var(--metal) 80%, var(--metal-lo));
   box-shadow:
     inset 0 calc(0.6 * var(--u)) 0 color-mix(in srgb, var(--metal-hi) 70%, transparent),

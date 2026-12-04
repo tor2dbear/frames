@@ -68,7 +68,7 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-tilt-y` | turns it about its vertical axis: positive faces it to the right |
 | `--frame-skew-x`, `--frame-skew-y` | slants it, as `skewX()` and `skewY()` do |
 | `--frame-perspective` | how far away the eye is: `400cqw`, four times the frame's width, so a small frame tilts like a large one; `none` for no foreshortening |
-| `--frame-depth` | how deep a tilted device is: `11.5cqw` for a phone, an iPhone's depth against its width; `0` for a window, or for none |
+| `--frame-depth` | how deep a tilted phone is: `11.5cqw`, an iPhone's depth against its width; `0` for none. A window has no depth |
 | `--frame-cast` | the shadow a posed device casts, as a `filter` of `drop-shadow()`s |
 
 Only the device moves. The element keeps its place and size in the page, so nothing around it
@@ -88,12 +88,13 @@ tilted one is drawn in 3D by the browser, which re-rasterises it at its size on 
 component sets no `will-change`, which would fix the resolution at the flat size and soften the
 side a tilt brings nearer. The device itself never passes through a filter.
 
-**Depth.** A tilted phone shows its sides: the side that turns towards you, in the finish's metal,
-lighter near the front where the edge catches the light, with the buttons halfway down. Under a
+**Depth.** A tilted phone shows its sides: the side that turns towards you, in one shade of the
+finish's metal, with its buttons standing on it a third of the way back. A window is a picture of
+a window on a screen and has no depth. Under a
 tilt the back of the device is its front moved across the page, so the sides are the front's
 outline swept from one to the other. The component draws that sweep with one silhouette and a
 chain of `drop-shadow()`s that each double the copies before it, one extra layer rather than a
-stack of thirty in 3D. Only tilts show depth: a phone turned in the page's plane has no side to
+stack of thirty in 3D; each button is a sweep of its own. Only tilts show depth: a phone turned in the page's plane has no side to
 show.
 
 [`demo/tilt.html`](demo/tilt.html) has every property on a slider.

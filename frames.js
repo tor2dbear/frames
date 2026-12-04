@@ -41,8 +41,8 @@
 //   --frame-skew-x/-y    slants it, as skewX() and skewY() do
 //   --frame-perspective  how far away the eye is from a tilted device: 400cqw, four times the
 //                        frame's width, by default; none for no foreshortening at all
-//   --frame-depth        how deep a posed phone is, its sides shown as it turns: 11.5cqw, an
-//                        iPhone's, by default; 0 for none. A window has none unless given one
+//   --frame-depth        how deep a tilted phone is, its sides and buttons shown as it turns:
+//                        11.5cqw, an iPhone's, by default; 0 for none. A window has no depth
 //   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
 //   --frame-cast         the shadow a posed device casts on the page, as a filter of drop-shadow()s.
 //                        Its offset is the page's, not the device's: it falls down the page
@@ -70,7 +70,7 @@ const css = `
   vertical-align: top;
   line-height: 0;
 }
-:host([device="window"]) { width: var(--frame-width, 100%); --radius: 0.6rem; --depth-default: 0px; }
+:host([device="window"]) { width: var(--frame-width, 100%); --radius: 0.6rem; }
 :host([ink="white"]) { --ink: #fff; }
 @media (prefers-color-scheme: dark) {
   :host { --frame-screen: #000; }
@@ -132,21 +132,18 @@ const css = `
    by (--back-x, --back-y), so the sides are the front's outline swept from one to the other. One
    silhouette in the device's pose, behind it, is swept by drop-shadow()s in the page's space, each
    doubling the copies before it: five give 32, one layer for the whole side rather than 32 layers
-   in 3D. Two sweeps: the full depth in the metal's shade, and the half nearer the front in the
-   metal itself, where a rounded edge catches the light. A flat device has no depth to show: the
-   offsets are 0 and the copies lie under the device. */
-.side { position: absolute; inset: 0; pointer-events: none; perspective: var(--frame-perspective, 400cqw); }
-/* The silhouette's layer is 2px larger than the device and clear at its edge. A layer drawn in 3D
-   into a filter has hard, unsmoothed edges in Chromium; a shape drawn inside the layer does not. */
-.side i { position: absolute; inset: -2px; transform: var(--pose); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.side i::before { content: ""; position: absolute; inset: 2px; border-radius: var(--radius); background: var(--c); }
-/* A window's edge is its title bar's grey, a shade darker. */
-:host([device="window"]) { --side-far: #d2cfca; --side-near: #e2e0dc; }
-@media (prefers-color-scheme: dark) { :host([device="window"]) { --side-far: #121211; --side-near: #1c1c1b; } }
-.side.far { --bx: calc(var(--back-x) / 31); --by: calc(var(--back-y) / 31); --c: var(--side-far, var(--metal-lo)); }
-.side.near { --bx: calc(var(--back-x) / 62); --by: calc(var(--back-y) / 62); --c: var(--side-near, var(--metal)); }
+   in 3D. The side is one shade of the finish, between the metal and its shade: the front edge's
+   highlight line is its only light. A flat device has no depth to show: the
+   offsets are 0 and the copies lie under the device. A window has none at all: it is not drawn.
 
-.side {
+   A sweep runs from --from to --to of the depth (0 the front, 1 the back), in the colour --c. */
+.sweep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  perspective: var(--frame-perspective, 400cqw);
+  --bx: calc(var(--back-x) * (var(--to) - var(--from)) / 31);
+  --by: calc(var(--back-y) * (var(--to) - var(--from)) / 31);
   filter:
     drop-shadow(var(--bx) var(--by) 0 var(--c))
     drop-shadow(calc(2 * var(--bx)) calc(2 * var(--by)) 0 var(--c))
@@ -154,8 +151,37 @@ const css = `
     drop-shadow(calc(8 * var(--bx)) calc(8 * var(--by)) 0 var(--c))
     drop-shadow(calc(16 * var(--bx)) calc(16 * var(--by)) 0 var(--c));
 }
-/* The buttons sit halfway down the side, not on the front. */
-.keys { position: absolute; inset: 0; pointer-events: none; transform: var(--pose) translateZ(calc(var(--depth) * -0.5)); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* The swept layer is larger than what it draws and clear at its edge. A layer drawn in 3D into a
+   filter has hard, unsmoothed edges in Chromium; a shape drawn inside the layer does not. */
+.sweep > i {
+  position: absolute;
+  inset: calc(-6 * var(--u));
+  transform: var(--pose) translateZ(calc(var(--depth) * var(--from) * -1));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.sweep > i > * { position: absolute; inset: calc(6 * var(--u)); }
+.side { --from: 0; --to: 1; --c: color-mix(in srgb, var(--metal) 55%, var(--metal-lo)); }
+.side > i > b { border-radius: var(--radius); background: var(--c); }
+
+/* The buttons stand on the side, a third of the way back and a third of the depth wide: each a
+   sweep of its own outline, a shade lighter than the side. A flat phone shows them as before, from the
+   front, standing out past its edge; the two cross over as the phone turns. */
+.btn {
+  position: absolute;
+  width: calc(3 * var(--u));
+  border-radius: calc(1.5 * var(--u));
+}
+.btn.l { left: calc(-2.2 * var(--u)); background: linear-gradient(90deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
+.btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
+.keys.front { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); opacity: calc(1 - var(--posed)); }
+.keys.front .btn { box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3); }
+.keys.sweep { --from: .3; --to: .65; --c: color-mix(in srgb, var(--metal) 70%, var(--metal-hi)); opacity: var(--posed); }
+/* Seen nearly edge on, a button is a pixel or so wide, narrower than the rounding between the
+   sweep's copies: wider inwards, they overlap. Its inner part lies on the side, just nearer the front. */
+.keys.sweep .btn { background: var(--c); width: calc(8 * var(--u)); }
+.keys.sweep .btn.l { left: calc(-2.2 * var(--u)); }
+.keys.sweep .btn.r { right: calc(-2.2 * var(--u)); }
 
 /* ——— Scroll ———
    scroll="rise": tipped back as it comes up the page, upright once it reaches the middle.
@@ -202,14 +228,6 @@ const css = `
   background: #050506;
   box-shadow: inset 0 0 0 calc(0.6 * var(--u)) #1d1d20;
 }
-.btn {
-  position: absolute;
-  width: calc(3 * var(--u));
-  border-radius: calc(1.5 * var(--u));
-  box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3);
-}
-.btn.l { left: calc(-2.2 * var(--u)); background: linear-gradient(90deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
-.btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
 .action { top: calc(118 * var(--u)); height: calc(32 * var(--u)); }
 .up     { top: calc(172 * var(--u)); height: calc(62 * var(--u)); }
 .down   { top: calc(246 * var(--u)); height: calc(62 * var(--u)); }
@@ -338,6 +356,9 @@ const ICONS = `<svg class="icons" viewBox="0 0 120 12" aria-hidden="true">
   <g transform="translate(63 0)"><rect x=".5" y=".5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".35"/><rect x="2.5" y="2.5" width="20" height="7" rx="1.8"/><path d="M26 4v4c.8-.3 1.3-1.1 1.3-2S26.8 4.3 26 4Z" opacity=".4"/></g>
 </svg>`;
 
+// The action button and the volume buttons on the left, the side button on the right.
+const BUTTONS = `<i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>`;
+
 // <picture> is slotted as a whole, and ::slotted cannot reach the <img> inside it, so that one
 // rule lives in the document. Added once, whichever frame is defined first.
 const LIGHT_DOM = "device-frame picture > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }";
@@ -406,9 +427,10 @@ export class DeviceFrame extends HTMLElement {
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
       `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i></i></div>` +
-      `<div class="side far" aria-hidden="true"><i></i></div><div class="side near" aria-hidden="true"><i></i></div>` +
       (this.device === "phone"
-        ? `<div class="keys" aria-hidden="true"><i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i></div>`
+        ? `<div class="sweep side" aria-hidden="true"><i><b></b></i></div>
+           <div class="sweep keys" aria-hidden="true"><i><span>${BUTTONS}</span></i></div>
+           <div class="keys front" aria-hidden="true">${BUTTONS}</div>`
         : "") +
       (this.device === "phone"
         ? `<div class="phone" part="device">

@@ -352,19 +352,19 @@ test("a tilted phone shows its side on the side that turns towards you, and only
   assert.ok(deep.left < 20 && flat.left < 20, `left side: ${JSON.stringify({ deep, flat })}`);
 });
 
-test("leaning back shows the bottom edge; a flat phone has no depth to show", async () => {
-  const page = await open(`<device-frame tilt="back">${IMG}</device-frame><device-frame>${IMG}</device-frame><device-frame device="window" tilt="left">${IMG}</device-frame>
-    <div style="--frame-depth: 0px"><device-frame tilt="back">${IMG}</device-frame></div>`);
-  const backs = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+test("leaning back shows the bottom edge; a flat phone has no depth to show, and a window none at all", async () => {
+  const page = await open(`<device-frame tilt="back">${IMG}</device-frame><device-frame>${IMG}</device-frame><div style="--frame-depth: 0px"><device-frame tilt="back">${IMG}</device-frame></div>
+    <device-frame device="window" tilt="left" style="--frame-depth: 10cqw">${IMG}</device-frame>`);
+  const backs = await page.evaluate(() => [...document.querySelectorAll("device-frame:not([device])")].map((f) => {
     // The first drop-shadow's offset, resolved to pixels: 1/31 of the way to the back.
-    const [x, y] = /\)\s+(-?[\d.e-]+)px\s+(-?[\d.e-]+)px/.exec(getComputedStyle(f.shadowRoot.querySelector(".side.far")).filter).slice(1).map(Number);
+    const [x, y] = /\)\s+(-?[\d.e-]+)px\s+(-?[\d.e-]+)px/.exec(getComputedStyle(f.shadowRoot.querySelector(".side")).filter).slice(1).map(Number);
     return [x * 31, y * 31];
   }));
   const host = await rect(page, "device-frame");
   assert.ok(Math.abs(backs[0][0]) < 0.01 && backs[0][1] > 0.115 * host.w * Math.sin((34 * Math.PI) / 180) - 0.5, `leaning back: ${backs[0]}`);
   assert.deepEqual(backs[1].map(Math.abs), [0, 0], "flat");
-  assert.deepEqual(backs[2].map(Math.abs), [0, 0], "a window has no depth unless given one");
-  assert.deepEqual(backs[3].map(Math.abs), [0, 0], "a depth set on a parent applies");
+  assert.deepEqual(backs[2].map(Math.abs), [0, 0], "a depth set on a parent applies");
+  assert.equal(await page.evaluate(() => document.querySelector("device-frame[device=window]").shadowRoot.querySelector(".sweep")), null, "a window has no depth, even when given one");
   await page.close();
 });
 

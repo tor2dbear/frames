@@ -147,7 +147,7 @@
 
   <section>
     <h2>Tilted</h2>
-    <p><code>tilt="left"</code>, <code>"right"</code> or <code>"back"</code> poses the device, and <code>--frame-rotate</code>, <code>--frame-tilt-x</code>, <code>--frame-tilt-y</code> and <code>--frame-skew-x</code>/<code>-y</code> fine-tune it. The element keeps its place in the page. A tilted phone shows its sides, as deep as an iPhone's (<code>--frame-depth</code>), and its shadow falls down the page as if onto a surface rather than turning with the device.</p>
+    <p><code>tilt="left"</code>, <code>"right"</code> or <code>"back"</code> poses the device, and <code>--frame-rotate</code>, <code>--frame-tilt-x</code>, <code>--frame-tilt-y</code> and <code>--frame-skew-x</code>/<code>-y</code> fine-tune it. The element keeps its place in the page. A tilted phone shows its sides and buttons, as deep as an iPhone's (<code>--frame-depth</code>), and its shadow falls down the page as if onto a surface rather than turning with the device.</p>
     <pre><code>&lt;device-frame tilt="left"&gt;…&lt;/device-frame&gt;
 &lt;device-frame style="--frame-rotate: -8deg"&gt;…&lt;/device-frame&gt;
 &lt;device-frame device="window" style="--frame-tilt-y: 18deg; --frame-tilt-x: 8deg"&gt;…&lt;/device-frame&gt;</code></pre>
@@ -209,7 +209,7 @@
       <tr><th><code>--frame-tilt-x</code>, <code>-y</code></th><td>tips it back (x) or turns it to the side (y), in perspective</td></tr>
       <tr><th><code>--frame-skew-x</code>, <code>-y</code></th><td>slants it, as <code>skewX()</code> and <code>skewY()</code> do</td></tr>
       <tr><th><code>--frame-perspective</code></th><td>the eye's distance, <code>400cqw</code> by default, or <code>none</code></td></tr>
-      <tr><th><code>--frame-depth</code></th><td>how deep a tilted phone's sides are, <code>11.5cqw</code> (an iPhone's) by default</td></tr>
+      <tr><th><code>--frame-depth</code></th><td>how deep a tilted phone is, <code>11.5cqw</code> (an iPhone's) by default; a window has none</td></tr>
       <tr><th><code>--frame-scroll-angle</code></th><td>how far <code>scroll</code> swings the device, <code>30deg</code> by default</td></tr>
       <tr><th><code>--frame-cast</code></th><td>a posed device's shadow, as <code>drop-shadow()</code>s that fall down the page</td></tr>
     </table>

@@ -18,8 +18,8 @@ transformed, so the element keeps its box; a posed device casts its shadow down 
 of carrying a box-shadow; a live page's scale is measured from the untransformed screen. Tested in
 Chromium; screenshots in this folder.
 
-Added in the same PR: depth (`--frame-depth`, a tilted phone shows its sides, swept with
-drop-shadows from one silhouette) and scroll (`scroll="rise|turn"`, `--frame-scroll-angle`, a CSS
+Added in the same PR: depth (`--frame-depth`, a tilted phone shows its sides and buttons, swept
+with drop-shadows from one silhouette; a window has none) and scroll (`scroll="rise|turn"`, `--frame-scroll-angle`, a CSS
 scroll timeline, still under reduced motion).
 
 ## To check on a real iPhone and in Safari

@@ -96,8 +96,9 @@ is laid out and scaled just as it is when flat.
 
 The device stands on a surface, and its shadow lies on it, from its base: a soft, darker contact
 shadow where it stands, as wide as the device looks there, and a longer shadow reaching out from
-the base. The more the device leans, tipped back, turned or rotated, the further that shadow
-reaches and the softer it gets; it never rises above the base. Where the base is follows from the
+the base. The more the device leans, tipped back or rotated, the further that shadow reaches and
+the softer it gets; it never rises above the base. Turning it to the side moves nothing: the
+shadow only gets softer and lighter. Where the base is follows from the
 angles, so the shadow keeps to it through a scroll's turn too, and it never switches from one
 kind of shadow to another. A `box-shadow` would turn and foreshorten with the device like a
 sticker. The three properties set it per frame, or for every frame in a section:

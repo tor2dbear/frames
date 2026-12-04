@@ -130,10 +130,11 @@ const css = `
 }
 /* The shadow. The device stands on a surface, and its shadow lies on it, from its base: a soft,
    darker contact shadow where it stands, as wide as the device looks there, and a longer shadow
-   reaching out from the base. The more the device leans – tipped back, turned, rotated – the
-   longer that shadow reaches, and the softer it gets; it never rises above the base. It falls
-   straight down by default, to the side with --frame-light, a little behind a turned device, and
-   --frame-lift raises the device off the surface, the shadow dropping and softening with it.
+   reaching out from the base. The more the device leans – tipped back or rotated – the longer that
+   shadow reaches, and the softer it gets; it never rises above the base. Turning it to the side
+   moves nothing: the shadow only gets softer and lighter. It falls straight down by default, to
+   the side with --frame-light, and --frame-lift raises the device off the surface, the shadow
+   dropping and softening with it.
    Where the base is follows from the angles, in CSS, so the shadow keeps to the base through a
    scroll's turn too. Nothing of the device goes through the blur. */
 .stage {
@@ -145,16 +146,16 @@ const css = `
   --cos-r: max(cos(var(--r)), -1 * cos(var(--r)));
   --sin-r: max(sin(var(--r)), -1 * sin(var(--r)));
   --base-y: calc((var(--H) / 2 * var(--cos-r) + var(--W) / 2 * var(--sin-r)) * cos(var(--tx)));
-  --base-w: calc(var(--W) * max(cos(var(--ty)), -1 * cos(var(--ty))) * (0.35 + 0.65 * var(--cos-r)));
+  --base-w: calc(var(--W) * (0.35 + 0.65 * var(--cos-r)));
   /* How deep the shadow is drawn: from the device's height, but no deeper than a phone's of 18rem –
      a window is far larger than a phone, and its shadow would be a heavy band. */
   --S: min(var(--H), 38rem);
-  /* How far the device leans, 0 standing straight up. */
-  --lean: calc(max(sin(var(--tx)), -1 * sin(var(--tx))) + 0.6 * max(sin(var(--ty)), -1 * sin(var(--ty))) + 0.6 * var(--sin-r));
+  /* How far the device leans, 0 standing straight up; and how far it is turned to the side, which
+     only softens the shadow. */
+  --lean: calc(max(sin(var(--tx)), -1 * sin(var(--tx))) + 0.6 * var(--sin-r));
+  --turn: max(sin(var(--ty)), -1 * sin(var(--ty)));
   /* Light from the side comes in low, and casts a longer shadow. */
   --reach: calc((var(--S) * (0.14 + 0.3 * var(--lean)) + var(--lift)) * (1 + 1.5 * max(sin(var(--frame-light, 0deg)), -1 * sin(var(--frame-light, 0deg)))));
-  /* A turned device's shadow sits a little behind it, away from where it faces. */
-  --behind: calc(sin(var(--ty)) * var(--W) * -0.12);
 }
 .flat, .cast { position: absolute; inset: 0; pointer-events: none; }
 .flat { border-radius: var(--radius); box-shadow: var(--frame-shadow, none); opacity: calc(1 - var(--posed)); }
@@ -168,9 +169,10 @@ const css = `
   margin-left: calc(var(--base-w) * (1.1 + 0.2 * var(--lean)) / -2);
   margin-top: calc(var(--reach) * -0.12);
   transform-origin: 50% 0;
-  transform: translateX(var(--behind)) skewX(var(--frame-light, 0deg));
+  transform: skewX(var(--frame-light, 0deg));
   background: radial-gradient(50% 100% at 50% 0, var(--c), color-mix(in srgb, var(--c) 55%, transparent) 45%, transparent);
-  filter: blur(calc(0.3rem + var(--reach) * 0.1));
+  filter: blur(calc(0.3rem + var(--reach) * 0.1 + var(--S) * 0.04 * var(--turn)));
+  opacity: calc(1 - 0.35 * var(--turn));
 }
 .cast .contact {
   width: calc(var(--base-w) * 1.02);
@@ -178,10 +180,9 @@ const css = `
   margin-left: calc(var(--base-w) * -0.51);
   margin-top: calc((var(--S) * 0.035 + var(--lift) * 0.3) / -2);
   border-radius: 50%;
-  transform: translateX(calc(var(--behind) * 0.4));
   background: var(--c);
-  filter: blur(calc(0.15rem + var(--S) * 0.012 + var(--lift) * 0.35));
-  opacity: calc(0.85 - 0.3 * var(--lean));
+  filter: blur(calc(0.15rem + var(--S) * (0.012 + 0.025 * var(--turn)) + var(--lift) * 0.35));
+  opacity: calc(0.85 - 0.3 * var(--lean) - 0.35 * var(--turn));
 }
 
 /* ——— Depth ———

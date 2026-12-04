@@ -13,7 +13,7 @@ screen and its shadow together.
 
 ## In review
 `tilt="left|right|back"` and `--frame-rotate`, `--frame-tilt-x/-y`, `--frame-skew-x/-y`,
-`--frame-perspective`, `--frame-cast` (branch `claude/tilted-mockups`). Only the device is
+`--frame-perspective`, `--frame-cast` (tor2dbear/frames#4, branch `claude/tilted-mockups`). Only the device is
 transformed, so the element keeps its box; a posed device casts its shadow down the page instead
 of carrying a box-shadow; a live page's scale is measured from the untransformed screen. Tested in
 Chromium; screenshots in this folder.

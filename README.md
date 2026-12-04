@@ -36,6 +36,7 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 | `finish`   | the phone's metal: `black` (default), `natural`, `white`, `desert`, `purple` or `gold` |
 | `glare`    | `off` leaves the glass without its faint reflection |
 | `tilt`     | a pose: `left`, `right` or `back` (see [Tilted](#tilted)) |
+| `scroll`   | `rise` or `turn`: the pose moves as the page scrolls (see [On scroll](#on-scroll)) |
 
 | Custom property | |
 | --- | --- |
@@ -67,6 +68,7 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-tilt-y` | turns it about its vertical axis: positive faces it to the right |
 | `--frame-skew-x`, `--frame-skew-y` | slants it, as `skewX()` and `skewY()` do |
 | `--frame-perspective` | how far away the eye is: `400cqw`, four times the frame's width, so a small frame tilts like a large one; `none` for no foreshortening |
+| `--frame-depth` | how deep a tilted device is: `11.5cqw` for a phone, an iPhone's depth against its width; `0` for a window, or for none |
 | `--frame-cast` | the shadow a posed device casts, as a `filter` of `drop-shadow()`s |
 
 Only the device moves. The element keeps its place and size in the page, so nothing around it
@@ -84,11 +86,34 @@ keeps `--frame-shadow` as before; the cast fades in over the first few degrees o
 a browser – so it is not drawn in 3D and looks as it did before poses. A
 tilted one is drawn in 3D by the browser, which re-rasterises it at its size on screen; the
 component sets no `will-change`, which would fix the resolution at the flat size and soften the
-side a tilt brings nearer. The device itself never passes through a filter. Nothing animates, so
-there is nothing to stop for `prefers-reduced-motion`; a page that animates the properties
-should honour it itself.
+side a tilt brings nearer. The device itself never passes through a filter.
+
+**Depth.** A tilted phone shows its sides: the side that turns towards you, in the finish's metal,
+lighter near the front where the edge catches the light, with the buttons halfway down. Under a
+tilt the back of the device is its front moved across the page, so the sides are the front's
+outline swept from one to the other. The component draws that sweep with one silhouette and a
+chain of `drop-shadow()`s that each double the copies before it, one extra layer rather than a
+stack of thirty in 3D. Only tilts show depth: a phone turned in the page's plane has no side to
+show.
 
 [`demo/tilt.html`](demo/tilt.html) has every property on a slider.
+
+### On scroll
+
+```html
+<device-frame scroll="rise">…</device-frame>
+<device-frame tilt="left" scroll="turn" style="--frame-scroll-angle: 20deg">…</device-frame>
+```
+
+`scroll="rise"` tips the device back as it comes up the page, by `--frame-scroll-angle` (30° by
+default), and has it upright by the time it reaches the middle. `scroll="turn"` turns it that far
+one way as it comes in and the other way as it leaves. Either adds to the device's pose, so a
+`tilt` or the custom properties set where it swings around.
+
+A CSS scroll timeline (`animation-timeline: view()`) drives it, so no script runs while the page
+scrolls. Where scroll timelines are missing, and for anyone who prefers reduced motion, the device
+keeps its still pose. The animated number is registered with `CSS.registerProperty` as
+`--device-frame-swing`, so it moves smoothly instead of jumping.
 
 A phone's screen is 393 × 852 points with a Dynamic Island. A picture fills it, cut from the top
 if its shape differs. A live page is drawn at its own viewport and scaled to the frame, so it

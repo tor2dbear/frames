@@ -24,6 +24,7 @@
   header.top { max-width: 70rem; margin: 0 auto; padding: 1rem clamp(1rem, 4vw, 2.5rem); display: flex; justify-content: space-between; align-items: center; }
   .brand { font-weight: 650; letter-spacing: -.01em; text-decoration: none; }
   h1 { font-size: clamp(2.2rem, 1.4rem + 3.5vw, 3.6rem); line-height: 1.05; letter-spacing: -.03em; margin: 0; }
+  h3 { font-size: 1.15rem; letter-spacing: -.01em; margin: 3rem 0 .5rem; }
   h2 { font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem); letter-spacing: -.02em; margin: 0 0 .5rem; }
   p { margin: 0; }
   .lede { color: var(--ink-2); font-size: 1.2rem; max-width: 34rem; margin-top: 1rem; }
@@ -146,7 +147,7 @@
 
   <section>
     <h2>Tilted</h2>
-    <p><code>tilt="left"</code>, <code>"right"</code> or <code>"back"</code> poses the device, and <code>--frame-rotate</code>, <code>--frame-tilt-x</code>, <code>--frame-tilt-y</code> and <code>--frame-skew-x</code>/<code>-y</code> fine-tune it. The element keeps its place in the page. The shadow falls down the page as if onto a surface, rather than turning with the device.</p>
+    <p><code>tilt="left"</code>, <code>"right"</code> or <code>"back"</code> poses the device, and <code>--frame-rotate</code>, <code>--frame-tilt-x</code>, <code>--frame-tilt-y</code> and <code>--frame-skew-x</code>/<code>-y</code> fine-tune it. The element keeps its place in the page. A tilted phone shows its sides, as deep as an iPhone's (<code>--frame-depth</code>), and its shadow falls down the page as if onto a surface rather than turning with the device.</p>
     <pre><code>&lt;device-frame tilt="left"&gt;…&lt;/device-frame&gt;
 &lt;device-frame style="--frame-rotate: -8deg"&gt;…&lt;/device-frame&gt;
 &lt;device-frame device="window" style="--frame-tilt-y: 18deg; --frame-tilt-x: 8deg"&gt;…&lt;/device-frame&gt;</code></pre>
@@ -173,6 +174,21 @@
       </device-frame>
     </div>
     <p class="note">A window and a phone facing each other: one turned with <code>--frame-tilt-y: 18deg</code>, the other with <code>tilt="left"</code>. Find a pose of your own in the <a href="demo/tilt.html">tilt playground</a>.</p>
+
+    <h3>On scroll</h3>
+    <p><code>scroll="rise"</code> tips the phone back as it comes up the page and has it upright by the middle. <code>scroll="turn"</code> turns it one way as it comes in and the other as it leaves. A CSS scroll timeline drives it, so no script runs while you scroll. With reduced motion, or in a browser without scroll timelines, the phone keeps its still pose.</p>
+    <pre><code>&lt;device-frame scroll="rise"&gt;…&lt;/device-frame&gt;
+&lt;device-frame scroll="turn" style="--frame-scroll-angle: 20deg"&gt;…&lt;/device-frame&gt;</code></pre>
+    <div class="poses">
+      <figure>
+        <device-frame scroll="rise" style="--frame-width: 13rem"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone that straightens up as the page scrolls." loading="lazy"></picture></device-frame>
+        <figcaption><code>scroll="rise"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame scroll="turn" finish="natural" style="--frame-width: 13rem"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone that turns from one side to the other as the page scrolls." loading="lazy"></picture></device-frame>
+        <figcaption><code>scroll="turn"</code></figcaption>
+      </figure>
+    </div>
   </section>
 
   <section>
@@ -187,11 +203,14 @@
       <tr><th><code>glare</code></th><td><code>off</code> leaves the glass without its reflection</td></tr>
       <tr><th><code>title</code></th><td>the window's title, and a live page's accessible name</td></tr>
       <tr><th><code>tilt</code></th><td>a pose: <code>left</code>, <code>right</code> or <code>back</code></td></tr>
+      <tr><th><code>scroll</code></th><td><code>rise</code> or <code>turn</code>: moves the pose as the page scrolls</td></tr>
       <tr><th><code>--frame-width</code></th><td>the frame's width; everything scales with it</td></tr>
       <tr><th><code>--frame-rotate</code></th><td>turns the device in the page, e.g. <code>-8deg</code></td></tr>
       <tr><th><code>--frame-tilt-x</code>, <code>-y</code></th><td>tips it back (x) or turns it to the side (y), in perspective</td></tr>
       <tr><th><code>--frame-skew-x</code>, <code>-y</code></th><td>slants it, as <code>skewX()</code> and <code>skewY()</code> do</td></tr>
       <tr><th><code>--frame-perspective</code></th><td>the eye's distance, <code>400cqw</code> by default, or <code>none</code></td></tr>
+      <tr><th><code>--frame-depth</code></th><td>how deep a tilted phone's sides are, <code>11.5cqw</code> (an iPhone's) by default</td></tr>
+      <tr><th><code>--frame-scroll-angle</code></th><td>how far <code>scroll</code> swings the device, <code>30deg</code> by default</td></tr>
       <tr><th><code>--frame-cast</code></th><td>a posed device's shadow, as <code>drop-shadow()</code>s that fall down the page</td></tr>
     </table>
   </section>

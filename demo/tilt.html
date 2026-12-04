@@ -34,6 +34,7 @@
     <label>--frame-skew-x <output></output><input type="range" name="--frame-skew-x" min="-30" max="30" value="0" data-unit="deg"></label>
     <label>--frame-skew-y <output></output><input type="range" name="--frame-skew-y" min="-30" max="30" value="0" data-unit="deg"></label>
     <label>--frame-perspective <output></output><input type="range" name="--frame-perspective" min="100" max="1000" step="50" value="400" data-unit="cqw"></label>
+    <label>--frame-depth <output></output><input type="range" name="--frame-depth" min="0" max="30" step="0.5" value="11.5" data-unit="cqw"></label>
   </form>
   <pre><code></code></pre>
   <div class="stage">
@@ -54,8 +55,9 @@
     for (const input of form.querySelectorAll("input")) {
       const value = input.value + input.dataset.unit;
       input.previousElementSibling.value = value;
-      stage.style.setProperty(input.name, value);
-      const neutral = input.name === "--frame-perspective" ? "400cqw" : "0deg";
+      // A window has no depth of its own; the depth slider is the phone's.
+      (input.name === "--frame-depth" ? stage.querySelector("device-frame:not([device])") : stage).style.setProperty(input.name, value);
+      const neutral = { "--frame-perspective": "400cqw", "--frame-depth": "11.5cqw" }[input.name] || "0deg";
       if (value !== neutral) set.push(`${input.name}: ${value}`);
     }
     code.textContent = set.length ? `<device-frame style="${set.join("; ")}">` : "<device-frame>";

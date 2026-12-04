@@ -310,3 +310,89 @@ test("the tilt playground: its sliders pose the frames and write the markup to c
   assert.match(transform, /^matrix3d/);
   await page.close();
 });
+
+// ——— Depth and scroll ———
+
+// Mean darkness (0–255) of page regions, read from a screenshot through a canvas.
+async function darkness(page, boxes) {
+  const png = (await page.screenshot()).toString("base64");
+  return page.evaluate(async ({ png, boxes }) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${png}`;
+    await img.decode();
+    const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    return boxes.map(([x, y, w, h]) => {
+      const p = g.getImageData(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data;
+      let s = 0;
+      for (let i = 0; i < p.length; i += 4) s += 255 - (p[i] + p[i + 1] + p[i + 2]) / 3;
+      return s / (p.length / 4);
+    });
+  }, { png, boxes });
+}
+
+test("a tilted phone shows its side on the side that turns towards you, and only there", async () => {
+  // Turned to face left, the right side comes towards the viewer: the metal shows just past the
+  // front's right edge. The left side turns away and shows nothing.
+  const sides = async (style) => {
+    const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 120px"><device-frame finish="black" style="--frame-width: 14rem; --frame-tilt-y: -35deg; --frame-cast: none; ${style}">${IMG}</device-frame></div>`, { viewport: { width: 700, height: 900 } });
+    await page.waitForFunction(() => document.querySelector("img").complete);
+    const d = await page.evaluate(() => {
+      const r = document.querySelector("device-frame").shadowRoot.querySelector("[part=device]").getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    });
+    const [right, left] = await darkness(page, [[d.x + d.w + 1, d.y + d.h * 0.3, 3, d.h * 0.4], [d.x - 4, d.y + d.h * 0.3, 3, d.h * 0.4]]);
+    await page.close();
+    return { right, left };
+  };
+  const deep = await sides("");
+  const flat = await sides("--frame-depth: 0px");
+  assert.ok(deep.right > 120 && flat.right < 20, `right side: ${JSON.stringify({ deep, flat })}`);
+  assert.ok(deep.left < 20 && flat.left < 20, `left side: ${JSON.stringify({ deep, flat })}`);
+});
+
+test("leaning back shows the bottom edge; a flat phone has no depth to show", async () => {
+  const page = await open(`<device-frame tilt="back">${IMG}</device-frame><device-frame>${IMG}</device-frame><device-frame device="window" tilt="left">${IMG}</device-frame>
+    <div style="--frame-depth: 0px"><device-frame tilt="back">${IMG}</device-frame></div>`);
+  const backs = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+    // The first drop-shadow's offset, resolved to pixels: 1/31 of the way to the back.
+    const [x, y] = /\)\s+(-?[\d.e-]+)px\s+(-?[\d.e-]+)px/.exec(getComputedStyle(f.shadowRoot.querySelector(".side.far")).filter).slice(1).map(Number);
+    return [x * 31, y * 31];
+  }));
+  const host = await rect(page, "device-frame");
+  assert.ok(Math.abs(backs[0][0]) < 0.01 && backs[0][1] > 0.115 * host.w * Math.sin((34 * Math.PI) / 180) - 0.5, `leaning back: ${backs[0]}`);
+  assert.deepEqual(backs[1].map(Math.abs), [0, 0], "flat");
+  assert.deepEqual(backs[2].map(Math.abs), [0, 0], "a window has no depth unless given one");
+  assert.deepEqual(backs[3].map(Math.abs), [0, 0], "a depth set on a parent applies");
+  await page.close();
+});
+
+const swingAt = async (page, top) => {
+  await page.evaluate((top) => window.scrollTo(0, top), top);
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  return page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => Number(getComputedStyle(f.shadowRoot.querySelector(".stage")).getPropertyValue("--device-frame-swing"))));
+};
+const SCROLLING = `<style>body { margin: 0 } .gap { height: 1000px }</style><div class="gap"></div>
+  <device-frame scroll="turn" style="--frame-width: 10rem">${IMG}</device-frame><device-frame scroll="rise" style="--frame-width: 10rem">${IMG}</device-frame><div class="gap"></div><div class="gap"></div>`;
+
+test("scroll='turn' turns the phone from one side to the other as it passes; scroll='rise' straightens it by the middle", async () => {
+  const page = await open(SCROLLING, { viewport: { width: 800, height: 800 } });
+  const h = (await rect(page, "device-frame")).h;
+  // Its top just inside the bottom of the viewport; centred; its bottom just inside the top.
+  const entering = await swingAt(page, 1000 - 800 + 20);
+  const centred = await swingAt(page, 1000 + h / 2 - 400);
+  const leaving = await swingAt(page, 1000 + h - 20);
+  assert.ok(entering[0] > 0.8 && Math.abs(centred[0]) < 0.05 && leaving[0] < -0.8, `turn: ${[entering[0], centred[0], leaving[0]]}`);
+  assert.ok(entering[1] > 0.8 && Math.abs(centred[1]) < 0.05 && Math.abs(leaving[1]) < 0.05, `rise: ${[entering[1], centred[1], leaving[1]]}`);
+  // And the pose really moves: turned while entering, flat when centred.
+  await swingAt(page, 1000 - 800 + 20);
+  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector("device-frame").shadowRoot.querySelector("[part=device]")).transform), /^matrix3d/);
+  await page.close();
+});
+
+test("with reduced motion, a scrolling frame keeps its still pose", async () => {
+  const page = await open(SCROLLING, { viewport: { width: 800, height: 800 }, reducedMotion: "reduce" });
+  for (const top of [220, 1000, 1300]) assert.deepEqual(await swingAt(page, top), [0, 0], `at ${top}`);
+  await page.close();
+});

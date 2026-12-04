@@ -27,6 +27,9 @@
 //   glare    "off" leaves the glass without its faint reflection
 //   tilt     a pose: "left", "right" or "back". It sets the --frame-tilt-*, --frame-rotate and
 //            --frame-skew-* below, and the element's own style overrides any one of them
+//   scroll   "rise" (tipped back coming up the page, upright by its middle) or "turn" (turned
+//            one way coming in, the other going out), on top of the pose. Still for anyone who
+//            prefers reduced motion
 //
 // Custom properties
 //   --frame-width        the element's width (phone 18rem, window 100%)
@@ -38,6 +41,9 @@
 //   --frame-skew-x/-y    slants it, as skewX() and skewY() do
 //   --frame-perspective  how far away the eye is from a tilted device: 400cqw, four times the
 //                        frame's width, by default; none for no foreshortening at all
+//   --frame-depth        how deep a posed phone is, its sides shown as it turns: 11.5cqw, an
+//                        iPhone's, by default; 0 for none. A window has none unless given one
+//   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
 //   --frame-cast         the shadow a posed device casts on the page, as a filter of drop-shadow()s.
 //                        Its offset is the page's, not the device's: it falls down the page
 //                        whichever way the device is turned
@@ -55,13 +61,16 @@ const css = `
   --frame-screen: #fff;
   --frame-cast: drop-shadow(0 1.75rem 1.5rem rgb(0 0 0 / .24)) drop-shadow(0 .5rem .6rem rgb(0 0 0 / .14));
   --radius: calc(${PHONE.radius + PHONE.bezel} * var(--u));
+  /* An iPhone is 8.25 mm deep and 71.5 mm wide with its bezel: 11.5 % of the frame's width. A
+     default rather than a value of --frame-depth itself, so that one set on a parent still applies. */
+  --depth-default: 11.5cqw;
   display: inline-block;
   container-type: inline-size;
   width: var(--frame-width, 18rem);
   vertical-align: top;
   line-height: 0;
 }
-:host([device="window"]) { width: var(--frame-width, 100%); --radius: 0.6rem; }
+:host([device="window"]) { width: var(--frame-width, 100%); --radius: 0.6rem; --depth-default: 0px; }
 :host([ink="white"]) { --ink: #fff; }
 @media (prefers-color-scheme: dark) {
   :host { --frame-screen: #000; }
@@ -81,14 +90,23 @@ const css = `
 .stage {
   position: relative;
   perspective: var(--frame-perspective, 400cqw);
+  /* The tilts: the page's, plus what scrolling adds (see Scroll). */
+  --tx: calc(var(--frame-tilt-x, 0deg) + var(--swing-x, 0deg));
+  --ty: calc(var(--frame-tilt-y, 0deg) + var(--swing-y, 0deg));
   --pose:
-    rotateX(var(--frame-tilt-x, 0deg)) rotateY(var(--frame-tilt-y, 0deg))
+    rotateX(var(--tx)) rotateY(var(--ty))
     rotate(var(--frame-rotate, 0deg))
     skew(var(--frame-skew-x, 0deg), var(--frame-skew-y, 0deg));
   /* 0 for a flat device, 1 once it is turned a few degrees any way. cos() rather than the angles
      themselves: it takes an angle and gives a number, and an angle cannot yet be divided by one
      everywhere. */
-  --posed: clamp(0, (1 - cos(var(--frame-tilt-x, 0deg)) * cos(var(--frame-tilt-y, 0deg)) * cos(var(--frame-rotate, 0deg)) * cos(var(--frame-skew-x, 0deg)) * cos(var(--frame-skew-y, 0deg))) * 1000, 1);
+  --posed: clamp(0, (1 - cos(var(--tx)) * cos(var(--ty)) * cos(var(--frame-rotate, 0deg)) * cos(var(--frame-skew-x, 0deg)) * cos(var(--frame-skew-y, 0deg))) * 1000, 1);
+  /* Where the back of the device lands on the page, relative to its front: the device's depth
+     along its normal, which rotateY and rotateX turn to (sin y, -sin x cos y). Turning in the
+     page's plane and slanting leave the normal where it is. */
+  --depth: calc(var(--frame-depth, var(--depth-default)) * var(--posed));
+  --back-x: calc(var(--depth) * sin(var(--ty)) * -1);
+  --back-y: calc(var(--depth) * sin(var(--tx)) * cos(var(--ty)));
 }
 .stage > [part="device"] {
   transform: var(--pose);
@@ -108,6 +126,53 @@ const css = `
 .flat { border-radius: var(--radius); box-shadow: var(--frame-shadow); opacity: calc(1 - var(--posed)); }
 .cast { perspective: var(--frame-perspective, 400cqw); filter: var(--frame-cast); opacity: var(--posed); }
 .cast i { position: absolute; inset: 0; border-radius: var(--radius); background: #000; transform: var(--pose) scale(.92); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+
+/* ——— Depth ———
+   A posed phone has sides. Under a tilt the back of the device is its front moved along the page
+   by (--back-x, --back-y), so the sides are the front's outline swept from one to the other. One
+   silhouette in the device's pose, behind it, is swept by drop-shadow()s in the page's space, each
+   doubling the copies before it: five give 32, one layer for the whole side rather than 32 layers
+   in 3D. Two sweeps: the full depth in the metal's shade, and the half nearer the front in the
+   metal itself, where a rounded edge catches the light. A flat device has no depth to show: the
+   offsets are 0 and the copies lie under the device. */
+.side { position: absolute; inset: 0; pointer-events: none; perspective: var(--frame-perspective, 400cqw); }
+/* The silhouette's layer is 2px larger than the device and clear at its edge. A layer drawn in 3D
+   into a filter has hard, unsmoothed edges in Chromium; a shape drawn inside the layer does not. */
+.side i { position: absolute; inset: -2px; transform: var(--pose); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.side i::before { content: ""; position: absolute; inset: 2px; border-radius: var(--radius); background: var(--c); }
+/* A window's edge is its title bar's grey, a shade darker. */
+:host([device="window"]) { --side-far: #d2cfca; --side-near: #e2e0dc; }
+@media (prefers-color-scheme: dark) { :host([device="window"]) { --side-far: #121211; --side-near: #1c1c1b; } }
+.side.far { --bx: calc(var(--back-x) / 31); --by: calc(var(--back-y) / 31); --c: var(--side-far, var(--metal-lo)); }
+.side.near { --bx: calc(var(--back-x) / 62); --by: calc(var(--back-y) / 62); --c: var(--side-near, var(--metal)); }
+
+.side {
+  filter:
+    drop-shadow(var(--bx) var(--by) 0 var(--c))
+    drop-shadow(calc(2 * var(--bx)) calc(2 * var(--by)) 0 var(--c))
+    drop-shadow(calc(4 * var(--bx)) calc(4 * var(--by)) 0 var(--c))
+    drop-shadow(calc(8 * var(--bx)) calc(8 * var(--by)) 0 var(--c))
+    drop-shadow(calc(16 * var(--bx)) calc(16 * var(--by)) 0 var(--c));
+}
+/* The buttons sit halfway down the side, not on the front. */
+.keys { position: absolute; inset: 0; pointer-events: none; transform: var(--pose) translateZ(calc(var(--depth) * -0.5)); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+
+/* ——— Scroll ———
+   scroll="rise": tipped back as it comes up the page, upright once it reaches the middle.
+   scroll="turn": turned one way as it comes in, the other as it leaves.
+   The pose stays the page's; scrolling adds to it, by up to --frame-scroll-angle. A CSS scroll
+   timeline drives it, so no script runs while scrolling. Without scroll timelines, and for anyone
+   who asks for reduced motion, the device keeps its still pose. */
+:host([scroll="rise"]) .stage { --swing-x: calc(var(--device-frame-swing, 0) * var(--frame-scroll-angle, 30deg)); }
+:host([scroll="turn"]) .stage { --swing-y: calc(var(--device-frame-swing, 0) * var(--frame-scroll-angle, 30deg)); }
+@keyframes device-frame-rise { from { --device-frame-swing: 1; } to { --device-frame-swing: 0; } }
+@keyframes device-frame-turn { from { --device-frame-swing: 1; } to { --device-frame-swing: -1; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :host([scroll="rise"]) .stage { animation: device-frame-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+    :host([scroll="turn"]) .stage { animation: device-frame-turn linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  }
+}
 
 /* ——— Phone ——— */
 /* Titanium, in four finishes: a highlight, the metal, and its shade. */
@@ -282,6 +347,12 @@ const size = (s, fallback) => {
   return m ? { w: +m[1], h: +m[2] } : fallback;
 };
 
+// Scrolling animates one number, from 1 to 0 or -1. Registered, it moves smoothly; unregistered,
+// a custom property would jump from one value to the next halfway.
+try {
+  CSS.registerProperty({ name: "--device-frame-swing", syntax: "<number>", inherits: false, initialValue: "0" });
+} catch {} // already registered, by another copy of this file
+
 export class DeviceFrame extends HTMLElement {
   static observedAttributes = ["device", "src", "viewport", "time", "title"];
 
@@ -335,10 +406,13 @@ export class DeviceFrame extends HTMLElement {
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
       `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i></i></div>` +
+      `<div class="side far" aria-hidden="true"><i></i></div><div class="side near" aria-hidden="true"><i></i></div>` +
+      (this.device === "phone"
+        ? `<div class="keys" aria-hidden="true"><i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i></div>`
+        : "") +
       (this.device === "phone"
         ? `<div class="phone" part="device">
-            <i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>
-            <div class="bezel">
+                        <div class="bezel">
               <div class="screen" part="screen">
                 ${live}
                 <div class="status" aria-hidden="true"><span class="time">${escape(this.getAttribute("time") || "9:41")}</span><span class="island"></span>${ICONS}</div>

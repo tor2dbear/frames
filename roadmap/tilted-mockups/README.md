@@ -18,17 +18,25 @@ transformed, so the element keeps its box; a posed device casts its shadow down 
 of carrying a box-shadow; a live page's scale is measured from the untransformed screen. Tested in
 Chromium; screenshots in this folder.
 
+Added in the same PR: depth (`--frame-depth`, a tilted phone shows its sides, swept with
+drop-shadows from one silhouette) and scroll (`scroll="rise|turn"`, `--frame-scroll-angle`, a CSS
+scroll timeline, still under reduced motion).
+
 ## To check on a real iPhone and in Safari
 - Text and the screenshot are sharp on a tilted frame (Safari rasterises 3D layers its own way).
 - A live page's iframe stays clipped by the screen's rounded corners when tilted
   (`isolation: isolate` handles the flat case).
 - The cast shadow's filter costs nothing noticeable when scrolling a page with several frames.
 - `backface-visibility: hidden` does not make a frame flicker or vanish at small angles.
+- The depth's drop-shadow sweep has smooth edges in Safari too (Chromium needed the silhouette
+  drawn inside a slightly larger layer), and stays smooth while scrolling on an iPhone.
+- `scroll="rise|turn"` in Safari: check which version first runs scroll timelines (26, as far as
+  I know); older ones should keep the
+  still pose.
 
 ## Open questions
-- A phone has no thickness: at a strong `--frame-tilt-y` it reads as a card. A side edge in the
-  finish's metal, drawn for the turned-away side, would make it an object. Worth it?
 - Should `frames-capture` be able to render a posed frame to a single PNG, for places that
   cannot run the component (social cards, README images)?
-- Margin's landing page: which pose, and does it want a hover that straightens the phone (that
-  would be the first animation, and would need `prefers-reduced-motion`)?
+- Margin's landing page: which pose, and `rise` or `turn` on scroll?
+- A full turn, with a back to the phone and light that moves, is beyond CSS: that would be a
+  WebGL component of its own, not this one.

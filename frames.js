@@ -38,7 +38,8 @@
 //
 // Custom properties
 //   --frame-width        the element's width (phone 18rem, window 100%)
-//   --frame-shadow       the shadow under a flat device, as a box-shadow
+//   --frame-shadow       an extra box-shadow behind a flat device, none by default; it fades as the
+//                        device is posed. The shadow itself is the cast one below
 //   --frame-screen       the screen behind a live page's status bar (phone)
 //   --frame-rotate       turns the device in the page's plane, e.g. -6deg
 //   --frame-tilt-x       tips it about its horizontal axis: positive leans the top away
@@ -49,9 +50,11 @@
 //   --frame-depth        how deep a tilted phone is, its sides and buttons shown as it turns:
 //                        11.5cqw, an iPhone's, by default; 0 for none. A window has no depth
 //   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
-//   --frame-cast         the shadow a posed device casts on the page, as a filter of drop-shadow()s.
-//                        Its offset is the page's, not the device's: it falls down the page
-//                        whichever way the device is turned
+//   --frame-lift         how far the device floats in front of the page, which its shadow falls on:
+//                        4.5rem by default. Further, and the shadow falls further and softer
+//   --frame-light        where the light comes from: 0deg, straight above, by default; positive
+//                        from the left, so the shadow falls to the right
+//   --frame-shadow-color the shadow's colour and strength: rgb(0 0 0 / .45); transparent for none
 //
 // A pose moves only the picture of the device: the element keeps its place and size in the page,
 // and a live page inside is laid out and scaled exactly as it is when flat.
@@ -61,10 +64,8 @@ const PHONE = { w: 393, h: 852, bezel: 12, radius: 55, top: 54, bottom: 34 };
 const css = `
 :host {
   --u: calc(100cqw / ${PHONE.w + 2 * PHONE.bezel});
-  --frame-shadow: 0 2.5rem 4rem -2rem rgb(0 0 0 / .35), 0 .75rem 1.5rem -1rem rgb(0 0 0 / .25);
   --ink: #000;
   --frame-screen: #fff;
-  --frame-cast: drop-shadow(0 1.75rem 1.5rem rgb(0 0 0 / .24)) drop-shadow(0 .5rem .6rem rgb(0 0 0 / .14));
   --radius: calc(${PHONE.radius + PHONE.bezel} * var(--u));
   /* An iPhone is 8.25 mm deep and 71.5 mm wide with its bezel: 11.5 % of the frame's width. A
      default rather than a value of --frame-depth itself, so that one set on a parent still applies. */
@@ -127,16 +128,42 @@ const css = `
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-/* Two shadows, one at a time. A flat device keeps its box-shadow, exactly as before. A posed one
-   would carry a box-shadow along like a sticker – turned with it, foreshortened with it – so it
-   casts one instead: a silhouette in the device's pose, a little smaller than the device and hidden
-   behind it, shadowed by a filter on a parent that is not posed. The filter works in the page's
-   space, so the shadow falls down the page in the shape of the posed outline. The device itself
-   never goes through a filter, which would soften its text. */
+/* The shadow. The page is a surface behind the device, which floats --frame-lift in front of it,
+   lit from above (or from --frame-light). Every point of the device throws its shadow onto the page
+   along the light: the further it is from the page, the further down its shadow lands. So the
+   shadow is the device's silhouette, posed with it, then sheared – each point moved down by its
+   distance from the page times the light's slope – and laid flat on the page. One transform, so the
+   shadow turns, stretches and moves with the device, flat or tilted, scrolling or still, and never
+   switches from one kind to another. A tilt's farthest corner is 2 × --near behind its nearest, and
+   the page lies behind that. Followed to the letter, a tilt would throw its near edge's shadow far
+   down the page, away from the device; the tilt counts for a third (--tilt-shadow), so the shadow
+   moves and stretches with it but stays under the device.
+   Two of them: a soft one, and a close one where the device is nearest the page. The device itself
+   never goes through the blur, which would soften its text. */
+.stage {
+  --lift: var(--frame-lift, 4.5rem);
+  --slope: .6;
+  --tilt-shadow: .35;
+  --light-x: calc(sin(var(--frame-light, 0deg)) * var(--slope));
+  --light-y: calc(cos(var(--frame-light, 0deg)) * var(--slope));
+  --shear-x: calc(var(--light-x) * var(--tilt-shadow));
+  --shear-y: calc(var(--light-y) * var(--tilt-shadow));
+}
 .flat, .cast { position: absolute; inset: 0; pointer-events: none; }
-.flat { border-radius: var(--radius); box-shadow: var(--frame-shadow); opacity: calc(1 - var(--posed)); }
-.cast { perspective: var(--frame-perspective, 400cqw); filter: var(--frame-cast); opacity: var(--posed); }
-.cast i { position: absolute; inset: 0; border-radius: var(--radius); background: #000; transform: var(--pose) scale(.92); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flat { border-radius: var(--radius); box-shadow: var(--frame-shadow, none); opacity: calc(1 - var(--posed)); }
+.cast { perspective: var(--frame-perspective, 400cqw); --h: calc(var(--lift) * var(--k) + 2 * var(--near) * var(--tilt-shadow)); filter: blur(calc((var(--lift) * var(--k) + var(--near) * var(--tilt-shadow)) * var(--slope) * var(--soft))); }
+.cast.soft { --k: 1; --soft: .65; }
+.cast.close { --k: .3; --soft: .6; opacity: .7; }
+.cast i {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--frame-shadow-color, rgb(0 0 0 / .45));
+  transform:
+    translate3d(calc(var(--h) * var(--light-x)), calc(var(--h) * var(--light-y)), calc(var(--h) * -1))
+    matrix3d(1, 0, 0, 0, 0, 1, 0, 0, var(--shear-x), var(--shear-y), 0.001, 0, 0, 0, 0, 1)
+    var(--pose) scale(.9);
+}
 
 /* ——— Depth ———
    A tilted phone is a solid: its sides are built in 3D, in a layer that shares the device's pose
@@ -234,7 +261,6 @@ const css = `
     0 0 0 calc(0.5 * var(--u)) color-mix(in srgb, var(--metal-hi) 70%, transparent),
     inset 0 0 0 calc(0.4 * var(--u)) rgb(255 255 255 / .35),
     inset 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / .2);
-  /* --frame-shadow is drawn by .flat, behind: see Pose. */
 }
 /* The black border round the glass, with the glass's own faint edge on its inside. */
 .bezel {
@@ -471,7 +497,7 @@ export class DeviceFrame extends HTMLElement {
     const vp = size(this.getAttribute("viewport"), this.device === "phone" ? { w: PHONE.w, h: PHONE.h - PHONE.top - PHONE.bottom } : { w: 1280, h: 800 });
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
-      `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i></i></div>` +
+      `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast soft" aria-hidden="true"><i></i></div><div class="cast close" aria-hidden="true"><i></i></div>` +
       (this.device === "phone"
         ? `<div class="body" aria-hidden="true">${SIDES}</div>
            <div class="keys side3d" aria-hidden="true">${BUTTONS.replaceAll('class="btn', 'class="k')}</div>

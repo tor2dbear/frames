@@ -243,20 +243,48 @@ test("a pose keeps the element's box, and turns the device about its centre", as
   await page.close();
 });
 
-test("a flat frame keeps its box-shadow and an identity transform; a posed one casts its shadow instead", async () => {
+test("a flat frame has an identity transform; flat or posed, one shadow, which nothing switches off", async () => {
   const page = await open(`<device-frame>${IMG}</device-frame><device-frame tilt="right">${IMG}</device-frame>
     <device-frame tilt="right" style="--frame-tilt-y: 0deg; --frame-tilt-x: 0deg; --frame-rotate: 0deg">${IMG}</device-frame>
     <device-frame device="window" style="--frame-rotate: -5deg">${IMG}</device-frame>`);
   const states = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
     const r = f.shadowRoot;
-    return { transform: getComputedStyle(r.querySelector("[part=device]")).transform, flat: getComputedStyle(r.querySelector(".flat")).opacity, cast: getComputedStyle(r.querySelector(".cast")).opacity };
+    return { transform: getComputedStyle(r.querySelector("[part=device]")).transform, cast: [...r.querySelectorAll(".cast")].map((c) => getComputedStyle(c).opacity).join() };
   }));
-  assert.deepEqual(states[0], { transform: "matrix(1, 0, 0, 1, 0, 0)", flat: "1", cast: "0" }, "flat: as before poses");
+  assert.equal(states[0].transform, "matrix(1, 0, 0, 1, 0, 0)", "flat: as before poses");
   assert.match(states[1].transform, /^matrix3d/);
-  assert.deepEqual([states[1].flat, states[1].cast], ["0", "1"]);
   assert.deepEqual(states[2], states[0], "the element's own style overrides the preset");
-  assert.deepEqual([states[3].flat, states[3].cast], ["0", "1"], "a window too");
+  assert.ok(states.every((s) => s.cast === states[0].cast), `the same shadow, flat or posed, phone or window: ${JSON.stringify(states)}`);
   await page.close();
+});
+
+// Darkness of the strip just under a phone's bottom, at the given turn and settings.
+async function shadowUnder(style) {
+  const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 80px 200px"><device-frame finish="white" style="--frame-width: 12rem; --frame-depth: 0px; ${style}">${IMG}</device-frame></div>`, { viewport: { width: 700, height: 700 } });
+  await page.waitForFunction(() => document.querySelector("img").complete);
+  const h = await rect(page, "device-frame");
+  const [left, middle, right, far] = await darkness(page, [[h.x - 40, h.y + h.h + 10, 40, 20], [h.x + h.w * 0.3, h.y + h.h + 10, h.w * 0.4, 20], [h.x + h.w, h.y + h.h + 10, 40, 20], [h.x + h.w * 0.3, h.y + h.h + 70, h.w * 0.4, 20]]);
+  await page.close();
+  return { left, middle, right, far };
+}
+
+test("the shadow changes smoothly as the phone turns through upright", async () => {
+  // It used to switch from one kind of shadow to another within a few degrees of upright.
+  const seen = [];
+  for (const a of [-4, -2, 0, 2, 4]) seen.push((await shadowUnder(`--frame-tilt-y: ${a}deg`)).middle);
+  for (let i = 1; i < seen.length; i++) assert.ok(Math.abs(seen[i] - seen[i - 1]) < 1.5, `turn by turn: ${seen.map((s) => s.toFixed(1)).join(" ")}`);
+  assert.ok(seen[2] > 10, `and there is one: ${seen[2]}`);
+});
+
+test("the shadow follows --frame-light and --frame-lift, and --frame-shadow-color turns it off", async () => {
+  const still = await shadowUnder("");
+  const fromLeft = await shadowUnder("--frame-light: 45deg");
+  const higher = await shadowUnder("--frame-lift: 8rem");
+  const none = await shadowUnder("--frame-shadow-color: transparent");
+  assert.ok(fromLeft.right > fromLeft.left + 5, `light from the left: it falls to the right: ${JSON.stringify(fromLeft)}`);
+  assert.ok(Math.abs(still.right - still.left) < 2, `light from above: even: ${JSON.stringify(still)}`);
+  assert.ok(higher.far > still.far + 3, `further from the page, the shadow reaches further down: ${higher.far} against ${still.far}`);
+  assert.ok(none.middle < 1, `none: ${none.middle}`);
 });
 
 test("a posed device's shadow falls down the page, whichever way the device is turned", async () => {
@@ -337,7 +365,7 @@ test("a tilted phone shows its side on the side that turns towards you, and only
   // Turned to face left, the right side comes towards the viewer: the metal shows just past the
   // front's right edge. The left side turns away and shows nothing.
   const sides = async (style) => {
-    const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 120px"><device-frame finish="black" style="--frame-width: 14rem; --frame-tilt-y: -35deg; --frame-cast: none; ${style}">${IMG}</device-frame></div>`, { viewport: { width: 700, height: 900 } });
+    const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 120px"><device-frame finish="black" style="--frame-width: 14rem; --frame-tilt-y: -35deg; --frame-shadow-color: transparent; ${style}">${IMG}</device-frame></div>`, { viewport: { width: 700, height: 900 } });
     await page.waitForFunction(() => document.querySelector("img").complete);
     const d = await page.evaluate(() => {
       const r = document.querySelector("device-frame").shadowRoot.querySelector("[part=device]").getBoundingClientRect();
@@ -426,7 +454,7 @@ test("perspective never makes a tilted device larger than its box: its nearest c
 test("the side grows smoothly as the phone turns: never back, never in jumps", async () => {
   // Measured in pixels, where it is seen: how far the side reaches past the front's right edge,
   // turn by turn. A side drawn with rounded offsets grew in jumps and shrank in between.
-  const page = await open(`<style>body { margin: 0; background: #fff; padding: 60px 200px }</style><device-frame finish="black" style="--frame-width: 16rem; --frame-cast: none">${IMG}</device-frame>`, { viewport: { width: 800, height: 760 }, deviceScaleFactor: 2 });
+  const page = await open(`<style>body { margin: 0; background: #fff; padding: 60px 200px }</style><device-frame finish="black" style="--frame-width: 16rem; --frame-shadow-color: transparent">${IMG}</device-frame>`, { viewport: { width: 800, height: 760 }, deviceScaleFactor: 2 });
   await page.waitForFunction(() => document.querySelector("img").complete);
   const seen = [];
   for (let a = 10; a <= 16; a += 0.5) {

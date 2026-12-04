@@ -13,9 +13,9 @@ screen and its shadow together.
 
 ## In review
 `tilt="left|right|back"` and `--frame-rotate`, `--frame-tilt-x/-y`, `--frame-skew-x/-y`,
-`--frame-perspective`, `--frame-cast` (tor2dbear/frames#4, branch `claude/tilted-mockups`). Only the device is
-transformed, so the element keeps its box; a posed device casts its shadow down the page instead
-of carrying a box-shadow; a live page's scale is measured from the untransformed screen. Tested in
+`--frame-perspective`, `--frame-lift`, `--frame-light`, `--frame-shadow-color` (tor2dbear/frames#4, branch `claude/tilted-mockups`). Only the device is
+transformed, so the element keeps its box; the shadow is the device's outline projected onto the page along the
+light, so it follows every pose instead of carrying a box-shadow; a live page's scale is measured from the untransformed screen. Tested in
 Chromium; screenshots in this folder.
 
 Added in the same PR: depth (`--frame-depth`, a tilted phone is a solid: its sides and buttons

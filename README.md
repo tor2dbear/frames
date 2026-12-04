@@ -42,7 +42,7 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 | Custom property | |
 | --- | --- |
 | `--frame-width`  | the frame's width: `18rem` for a phone, `100%` for a window. Everything else scales with it |
-| `--frame-shadow` | the shadow under a flat device, as a `box-shadow` |
+| `--frame-shadow` | an extra `box-shadow` behind a flat device, none by default (see [the shadow](#the-shadow)) |
 | `--frame-screen` | the screen behind a live page's status bar |
 
 `::part(device)`, `::part(screen)`, `::part(bar)` and `::part(page)` reach inside for anything else.
@@ -81,7 +81,9 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-skew-x`, `--frame-skew-y` | slants it, as `skewX()` and `skewY()` do |
 | `--frame-perspective` | how far away the eye is: `400cqw`, four times the frame's width, so a small frame tilts like a large one; `none` for no foreshortening |
 | `--frame-depth` | how deep a tilted phone is: `11.5cqw`, an iPhone's depth against its width; `0` for none. A window has no depth |
-| `--frame-cast` | the shadow a posed device casts, as a `filter` of `drop-shadow()`s |
+| `--frame-lift` | how far the device floats in front of the page: `4.5rem` by default. Further, and its shadow falls further and softer |
+| `--frame-light` | where the light comes from: `0deg`, straight above; positive from the left, so the shadow falls to the right |
+| `--frame-shadow-color` | the shadow's colour and strength: `rgb(0 0 0 / .45)`; `transparent` for none |
 
 Only the device moves. The element keeps its place and size in the page, so nothing around it
 shifts. A tilt never makes the device larger: it is moved back until its nearest corner lies in
@@ -90,12 +92,21 @@ its box. Turning it in the page (`--frame-rotate`) does reach past the box, as a
 rectangle does, and so do a slant and a phone's side: leave those some room. A live page inside
 is laid out and scaled just as it is when flat.
 
-**The shadow falls onto the page.** A `box-shadow` turns and foreshortens with whatever it is
-on, like a sticker. A posed device therefore casts its shadow instead: a silhouette in the same
-pose, hidden behind the device, shadowed by a filter that works in the page's space. The shadow
-falls down the page in the outline's shape, whichever way the device is turned. A flat device
-keeps `--frame-shadow` as before; the cast fades in over the first few degrees of any pose, and
-`--frame-cast` sets it: `--frame-cast: drop-shadow(0 2rem 2rem rgb(0 0 0 / .3))`.
+#### The shadow
+
+The page is a surface behind the device, which floats `--frame-lift` in front of it, lit from
+above or from `--frame-light`. Every point of the device throws its shadow onto the page along the
+light, so the shadow is the device's own outline, in its pose, laid on the page: it turns,
+stretches and moves with the device, flat or tilted, still or scrolling, and never switches from
+one kind of shadow to another. A `box-shadow` would turn and foreshorten with the device like a
+sticker. The three properties set it per frame, or for every frame in a section:
+
+```html
+<device-frame tilt="left" style="--frame-lift: 6rem; --frame-light: -20deg"></device-frame>
+<section style="--frame-shadow-color: rgb(40 20 0 / .35)">…</section>
+```
+
+`--frame-shadow`, the shadow before poses, is still drawn when set, behind a flat device only.
 
 **Sharpness.** A flat frame's transform is a 2D identity – `rotateX(0)` is not a 3D transform to
 a browser – so it is not drawn in 3D and looks as it did before poses. A

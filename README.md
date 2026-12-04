@@ -94,12 +94,13 @@ is laid out and scaled just as it is when flat.
 
 #### The shadow
 
-The page is a surface behind the device, which floats `--frame-lift` in front of it, lit from
-above or from `--frame-light`. Every point of the device throws its shadow onto the page along the
-light, so the shadow is the device's own outline, in its pose, laid on the page: it turns,
-stretches and moves with the device, flat or tilted, still or scrolling, and never switches from
-one kind of shadow to another. A `box-shadow` would turn and foreshorten with the device like a
-sticker. The three properties set it per frame, or for every frame in a section:
+The device floats `--frame-lift` in front of the page, lit from above or from `--frame-light`, and
+its shadow is its own outline, in its pose, laid on the page below it. The shadow also follows the
+way the device faces: towards the side a turn brings forward, up behind the device as it tips
+back, and down to its base as it stands up again. So it turns, stretches and moves with the device,
+flat or tilted, still or scrolling, and never switches from one kind of shadow to another; a
+`box-shadow` would turn and foreshorten with the device like a sticker. The three properties set it
+per frame, or for every frame in a section:
 
 ```html
 <device-frame tilt="left" style="--frame-lift: 6rem; --frame-light: -20deg"></device-frame>

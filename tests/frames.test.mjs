@@ -497,3 +497,29 @@ test("a page can put its own icon in the status bar, in its place and its colour
   assert.equal(color, "rgb(255, 255, 255)", "in the status bar's colour");
   await page.close();
 });
+
+// Darkness just outside each edge of a phone's box: above, below, left and right of it.
+async function shadowAround(style) {
+  const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 140px 220px"><device-frame finish="white" style="--frame-width: 12rem; --frame-depth: 0px; ${style}">${IMG}</device-frame></div>`, { viewport: { width: 760, height: 900 } });
+  await page.waitForFunction(() => document.querySelector("img").complete);
+  const d = await page.evaluate(() => { const r = document.querySelector("device-frame").shadowRoot.querySelector("[part=device]").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  const [above, below, left, right] = await darkness(page, [
+    [d.x + d.w * 0.3, d.y - 30, d.w * 0.4, 20], [d.x + d.w * 0.3, d.y + d.h + 10, d.w * 0.4, 20],
+    [d.x - 30, d.y + d.h * 0.4, 20, d.h * 0.2], [d.x + d.w + 10, d.y + d.h * 0.4, 20, d.h * 0.2]]);
+  await page.close();
+  return { above, below, left, right };
+}
+
+test("scroll='rise': tipped back, the shadow lies up behind the phone; upright, it has come down to the base", async () => {
+  const tipped = await shadowAround("--frame-tilt-x: 30deg");
+  const upright = await shadowAround("");
+  assert.ok(tipped.above > upright.above + 3, `above: ${tipped.above} tipped against ${upright.above} upright`);
+  assert.ok(upright.below > tipped.below + 3, `below: ${upright.below} upright against ${tipped.below} tipped`);
+});
+
+test("scroll='turn': the shadow lies towards the side the phone is turned to", async () => {
+  const right = await shadowAround("--frame-tilt-y: 30deg");
+  const left = await shadowAround("--frame-tilt-y: -30deg");
+  assert.ok(right.right > right.left + 5, `turned right: ${JSON.stringify(right)}`);
+  assert.ok(left.left > left.right + 5, `turned left: ${JSON.stringify(left)}`);
+});

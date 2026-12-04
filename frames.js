@@ -128,30 +128,28 @@ const css = `
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-/* The shadow. The page is a surface behind the device, which floats --frame-lift in front of it,
-   lit from above (or from --frame-light). Every point of the device throws its shadow onto the page
-   along the light: the further it is from the page, the further down its shadow lands. So the
-   shadow is the device's silhouette, posed with it, then sheared – each point moved down by its
-   distance from the page times the light's slope – and laid flat on the page. One transform, so the
-   shadow turns, stretches and moves with the device, flat or tilted, scrolling or still, and never
-   switches from one kind to another. A tilt's farthest corner is 2 × --near behind its nearest, and
-   the page lies behind that. Followed to the letter, a tilt would throw its near edge's shadow far
-   down the page, away from the device; the tilt counts for a third (--tilt-shadow), so the shadow
-   moves and stretches with it but stays under the device.
+/* The shadow. The device floats --frame-lift in front of the page, lit from above (or from
+   --frame-light), and its shadow is its own outline, in its pose, laid flat on the page below it.
+   It also follows the way the device faces: towards the side a turn brings forward, up behind the
+   device as it tips back, and down to its base as it stands up again. One transform, so the shadow
+   turns, stretches and moves with the device, flat or tilted, scrolling or still, and never
+   switches from one kind to another.
    Two of them: a soft one, and a close one where the device is nearest the page. The device itself
    never goes through the blur, which would soften its text. */
 .stage {
   --lift: var(--frame-lift, 4.5rem);
   --slope: .6;
-  --tilt-shadow: .35;
   --light-x: calc(sin(var(--frame-light, 0deg)) * var(--slope));
   --light-y: calc(cos(var(--frame-light, 0deg)) * var(--slope));
-  --shear-x: calc(var(--light-x) * var(--tilt-shadow));
-  --shear-y: calc(var(--light-y) * var(--tilt-shadow));
+  /* Where the device faces, on the page, times how far the shadow follows it: half the device's
+     height for a quarter turn. */
+  --follow: calc(var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw) / 4);
+  --face-x: calc(sin(var(--ty)) * var(--follow));
+  --face-y: calc(sin(var(--tx)) * cos(var(--ty)) * var(--follow) * -1);
 }
 .flat, .cast { position: absolute; inset: 0; pointer-events: none; }
 .flat { border-radius: var(--radius); box-shadow: var(--frame-shadow, none); opacity: calc(1 - var(--posed)); }
-.cast { perspective: var(--frame-perspective, 400cqw); --h: calc(var(--lift) * var(--k) + 2 * var(--near) * var(--tilt-shadow)); filter: blur(calc((var(--lift) * var(--k) + var(--near) * var(--tilt-shadow)) * var(--slope) * var(--soft))); }
+.cast { perspective: var(--frame-perspective, 400cqw); --h: calc(var(--lift) * var(--k)); filter: blur(calc(var(--h) * var(--slope) * var(--soft))); }
 .cast.soft { --k: 1; --soft: .65; }
 .cast.close { --k: .3; --soft: .6; opacity: .7; }
 .cast i {
@@ -159,9 +157,10 @@ const css = `
   inset: 0;
   border-radius: var(--radius);
   background: var(--frame-shadow-color, rgb(0 0 0 / .45));
+  /* Posed, laid flat (z to almost nothing), then moved along the light and the way it faces. */
   transform:
-    translate3d(calc(var(--h) * var(--light-x)), calc(var(--h) * var(--light-y)), calc(var(--h) * -1))
-    matrix3d(1, 0, 0, 0, 0, 1, 0, 0, var(--shear-x), var(--shear-y), 0.001, 0, 0, 0, 0, 1)
+    translate3d(calc(var(--h) * var(--light-x) + var(--face-x)), calc(var(--h) * var(--light-y) + var(--face-y)), calc(var(--h) * -1))
+    matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 1)
     var(--pose) scale(.9);
 }
 

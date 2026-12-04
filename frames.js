@@ -25,33 +25,263 @@
 //   title    the window's title; for a live page, also the iframe's accessible name
 //   finish   the phone's metal: "black" (default), "natural", "white", "desert", "purple" or "gold"
 //   glare    "off" leaves the glass without its faint reflection
+//   island   the Dynamic Island: an iPhone 18 Pro's by default, "wide" for the earlier, wider one
+//   tilt     a pose: "left", "right" or "back". It sets the --frame-tilt-*, --frame-rotate and
+//            --frame-skew-* below, and the element's own style overrides any one of them
+//   scroll   "rise" (tipped back coming up the page, upright by its middle) or "turn" (turned
+//            one way coming in, the other going out), on top of the pose. Still for anyone who
+//            prefers reduced motion
+//
+// Slots
+//   signal, wifi, battery   the status bar's icons, each replaced by a page's own:
+//                           <svg slot="wifi" viewBox="…">…</svg>, drawn in currentColor
 //
 // Custom properties
-//   --frame-width   the element's width (phone 18rem, window 100%)
-//   --frame-shadow  the drop shadow under the device
-//   --frame-screen  the screen behind a live page's status bar (phone)
+//   --frame-width        the element's width (phone 18rem, window 100%)
+//   --frame-shadow       an extra box-shadow behind a flat device, none by default; it fades as the
+//                        device is posed. The shadow itself is the cast one below
+//   --frame-screen       the screen behind a live page's status bar (phone)
+//   --frame-rotate       turns the device in the page's plane, e.g. -6deg
+//   --frame-tilt-x       tips it about its horizontal axis: positive leans the top away
+//   --frame-tilt-y       turns it about its vertical axis: positive faces it to the right
+//   --frame-skew-x/-y    slants it, as skewX() and skewY() do
+//   --frame-perspective  how far away the eye is from a tilted device: 400cqw, four times the
+//                        frame's width, by default; none for no foreshortening at all
+//   --frame-depth        how deep a tilted phone is, its sides and buttons shown as it turns:
+//                        11.5cqw, an iPhone's, by default; 0 for none. A window has no depth
+//   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
+//   --frame-lift         how far the device stands off the surface its shadow lies on: 0 by
+//                        default, standing on it. Higher, and the shadow drops and softens
+//   --frame-light        where the light comes from: 0deg, straight above, by default; positive
+//                        from the left, so the shadow reaches out to the right, longer
+//   --frame-shadow-color the shadow's colour and strength: rgb(0 0 0 / .45); transparent for none
+//
+// A pose moves only the picture of the device: the element keeps its place and size in the page,
+// and a live page inside is laid out and scaled exactly as it is when flat.
 
 const PHONE = { w: 393, h: 852, bezel: 12, radius: 55, top: 54, bottom: 34 };
 
 const css = `
 :host {
   --u: calc(100cqw / ${PHONE.w + 2 * PHONE.bezel});
-  --frame-shadow: 0 2.5rem 4rem -2rem rgb(0 0 0 / .35), 0 .75rem 1.5rem -1rem rgb(0 0 0 / .25);
   --ink: #000;
   --frame-screen: #fff;
+  --radius: calc(${PHONE.radius + PHONE.bezel} * var(--u));
+  /* An iPhone is 8.25 mm deep and 71.5 mm wide with its bezel: 11.5 % of the frame's width. A
+     default rather than a value of --frame-depth itself, so that one set on a parent still applies. */
+  --depth-default: 11.5cqw;
   display: inline-block;
   container-type: inline-size;
   width: var(--frame-width, 18rem);
   vertical-align: top;
   line-height: 0;
 }
-:host([device="window"]) { width: var(--frame-width, 100%); }
+:host([device="window"]) { width: var(--frame-width, 100%); --radius: clamp(0.35rem, 0.9cqw, 0.6rem); }
 :host([ink="white"]) { --ink: #fff; }
 @media (prefers-color-scheme: dark) {
   :host { --frame-screen: #000; }
   :host(:not([ink])), :host([ink="auto"]) { --ink: #fff; }
 }
 [hidden] { display: none !important; }
+
+/* ——— Pose ———
+   The device can be turned, tilted and slanted. Only the device is transformed, never the host,
+   so the element keeps its box and nothing around it moves, a page's own transform on the element
+   still applies, and the live page's scale is measured from the untransformed screen.
+   A flat frame's transform is a 2D identity – rotateX(0) is not a 3D transform to a browser – so
+   it is not drawn in 3D and looks as it did before poses. */
+:host([tilt="left"])  { --frame-tilt-y: -24deg; --frame-tilt-x: 6deg; --frame-rotate: 3deg; }
+:host([tilt="right"]) { --frame-tilt-y: 24deg; --frame-tilt-x: 6deg; --frame-rotate: -3deg; }
+:host([tilt="back"])  { --frame-tilt-x: 34deg; }
+.stage {
+  position: relative;
+  perspective: var(--frame-perspective, 400cqw);
+  /* The tilts: the page's, plus what scrolling adds (see Scroll). */
+  --tx: calc(var(--frame-tilt-x, 0deg) + var(--swing-x, 0deg));
+  --ty: calc(var(--frame-tilt-y, 0deg) + var(--swing-y, 0deg));
+  /* How far the nearest corner of a tilted device comes towards the eye: the corners (±w/2, ±h/2)
+     turned in the page by r, then by rotateY and rotateX, come forward by
+     x (sin r sin x - cos r sin y cos x) + y (cos r sin x + sin r sin y cos x). The pose moves the
+     device back that far, so that corner lies in the page's plane: perspective then only ever
+     shrinks, and a tilted device is never larger than a flat one, nor wider than its box for it. */
+  --r: var(--frame-rotate, 0deg);
+  --near-a: calc(sin(var(--r)) * sin(var(--tx)) - cos(var(--r)) * sin(var(--ty)) * cos(var(--tx)));
+  --near-b: calc(cos(var(--r)) * sin(var(--tx)) + sin(var(--r)) * sin(var(--ty)) * cos(var(--tx)));
+  --near: calc(50cqw * max(var(--near-a), -1 * var(--near-a)) + var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw) / 2 * max(var(--near-b), -1 * var(--near-b)));
+  --pose:
+    translateZ(calc(var(--near) * -1))
+    rotateX(var(--tx)) rotateY(var(--ty))
+    rotate(var(--frame-rotate, 0deg))
+    skew(var(--frame-skew-x, 0deg), var(--frame-skew-y, 0deg));
+  /* 0 for a flat device, 1 once it is turned a few degrees any way. cos() rather than the angles
+     themselves: it takes an angle and gives a number, and an angle cannot yet be divided by one
+     everywhere. */
+  --posed: clamp(0, (1 - cos(var(--tx)) * cos(var(--ty)) * cos(var(--frame-rotate, 0deg)) * cos(var(--frame-skew-x, 0deg)) * cos(var(--frame-skew-y, 0deg))) * 1000, 1);
+  /* How deep the phone is drawn: its depth once it is posed, none while it is flat. */
+  --depth: calc(var(--frame-depth, var(--depth-default)) * var(--posed));
+}
+.stage > [part="device"] {
+  transform: var(--pose);
+  /* No will-change: it would freeze the layer's resolution at its flat size and blur the side that
+     a tilt brings nearer. The device has no back to show, so past 90 degrees it is gone rather than
+     drawn mirrored. */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* The shadow. The device stands on a surface, and its shadow lies on it, from its base: a soft,
+   darker contact shadow where it stands, as wide as the device looks there, and a longer shadow
+   reaching out from the base; it never rises above the base. Tipping the device back keeps that
+   shadow where it is, as strong, and spreads it wider and softer. Turning it to the side adds a shadow behind it: its
+   own outline, in its pose, on the side away from where it faces, soft, and the shadow at its base
+   fades out: it stands, it does not lie. Rotating it in the page
+   lengthens the shadow. It falls straight down by default, to the side with --frame-light, and
+   --frame-lift raises the device off the surface, the shadow dropping and softening with it.
+   Where the base is follows from the angles, in CSS, so the shadow keeps to the base through a
+   scroll's turn too. Nothing of the device goes through the blur. */
+.stage {
+  --W: 100cqw;
+  --H: var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw);
+  --lift: var(--frame-lift, 0rem);
+  /* The base: the lowest point of the device, turned in the page by r and tipped by x, below the
+     centre. (Perspective moves it by a few per cent, which the blur hides.) */
+  --cos-r: max(cos(var(--r)), -1 * cos(var(--r)));
+  --sin-r: max(sin(var(--r)), -1 * sin(var(--r)));
+  --base-y: calc((var(--H) / 2 * var(--cos-r) + var(--W) / 2 * var(--sin-r)) * cos(var(--tx)));
+  --base-w: calc(var(--W) * (0.35 + 0.65 * var(--cos-r)));
+  /* How deep the shadow is drawn: from the device's height, but no deeper than a phone's of 18rem –
+     a window is far larger than a phone, and its shadow would be a heavy band. */
+  --S: min(var(--H), 38rem);
+  /* How far the device is rotated in the page, which lengthens the shadow; how far it is tipped
+     back or turned, which soften it. */
+  --lean: calc(0.6 * var(--sin-r));
+  --turn: calc(max(sin(var(--ty)), -1 * sin(var(--ty))) + max(sin(var(--tx)), -1 * sin(var(--tx))));
+  /* Tipped back, more of the device lies near the surface: the shadow at its base spreads, 40 per
+     cent wider at 35 degrees, and keeps its strength. */
+  --tip: max(sin(var(--tx)), -1 * sin(var(--tx)));
+  --side: max(sin(var(--ty)), -1 * sin(var(--ty)));
+  --spread: calc(1 + 0.7 * var(--tip));
+  /* Turned to the side, the device has its shadow behind it, not under it: the shadow at the
+     base fades out by about 20 degrees of turn. */
+  --at-base: max(0, 1 - 3 * max(sin(var(--ty)), -1 * sin(var(--ty))));
+  /* Light from the side comes in low, and casts a longer shadow. */
+  --reach: calc((var(--S) * (0.14 + 0.3 * var(--lean)) + var(--lift)) * (1 + 1.5 * max(sin(var(--frame-light, 0deg)), -1 * sin(var(--frame-light, 0deg)))));
+}
+.flat, .cast { position: absolute; inset: 0; pointer-events: none; }
+.flat { border-radius: var(--radius); box-shadow: var(--frame-shadow, none); opacity: calc(1 - var(--posed)); }
+.cast { --c: var(--frame-shadow-color, rgb(0 0 0 / .45)); }
+/* A window is a picture of a screen, not an object on a desk: a lighter shadow. */
+:host([device="window"]) .cast { opacity: .6; }
+.cast i { position: absolute; left: 50%; top: calc(50% + var(--base-y) + var(--lift)); }
+.cast .reach {
+  width: calc(var(--base-w) * (1.1 + 0.2 * var(--lean)) * var(--spread));
+  height: var(--reach);
+  margin-left: calc(var(--base-w) * (1.1 + 0.2 * var(--lean)) * var(--spread) / -2);
+  margin-top: calc(var(--reach) * -0.12);
+  transform-origin: 50% 0;
+  transform: skewX(var(--frame-light, 0deg));
+  background: radial-gradient(50% 100% at 50% 0, var(--c), color-mix(in srgb, var(--c) 55%, transparent) 45%, transparent);
+  filter: blur(calc(0.3rem + var(--reach) * 0.1 + var(--S) * 0.04 * var(--turn)));
+  opacity: calc((1 - 0.35 * var(--side)) * var(--at-base));
+}
+/* A turned device's shadow behind it: its outline in its pose, moved away from where it faces – by
+   a quarter of its height for a quarter turn – very soft, and only as strong as the turn. */
+.cast .behind {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--c);
+  transform: translate(calc(sin(var(--ty)) * var(--S) * -0.25), var(--lift)) var(--pose) scale(.92);
+  filter: blur(calc(var(--S) * 0.07 + var(--lift) * 0.4));
+  opacity: min(0.55, 1.4 * max(sin(var(--ty)), -1 * sin(var(--ty))));
+}
+.cast { perspective: var(--frame-perspective, 400cqw); }
+.cast .contact {
+  width: calc(var(--base-w) * 1.02 * var(--spread));
+  height: calc(var(--S) * 0.035 + var(--lift) * 0.3);
+  margin-left: calc(var(--base-w) * -0.51 * var(--spread));
+  margin-top: calc((var(--S) * 0.035 + var(--lift) * 0.3) / -2);
+  border-radius: 50%;
+  background: var(--c);
+  filter: blur(calc(0.15rem + var(--S) * (0.012 + 0.025 * var(--turn)) + var(--lift) * 0.35));
+  opacity: calc((0.85 - 0.3 * var(--lean) - 0.35 * var(--side)) * var(--at-base));
+}
+
+/* ——— Depth ———
+   A tilted phone is a solid: its sides are built in 3D, in a layer that shares the device's pose
+   (preserve-3d). Each is a strip as deep as the phone, standing on the front's outline at right
+   angles to it: four for the straight sides, nine for each rounded corner. Real transforms, so the
+   sides grow smoothly as the phone turns, in true perspective, and a side turned away shows its
+   back and is not drawn. Each strip is lit by the way it faces – from above: the top and the upper
+   corners lighter, the bottom darker – a little lighter along the front edge, darker towards the
+   back. A flat phone has no depth: the strips are 0 deep. A window has none at all: none are drawn.
+   Strips are a little longer than their facet, so that neighbours overlap and leave no seam. */
+.body { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); transform-style: preserve-3d; }
+.body i {
+  position: absolute;
+  left: calc(var(--x) * var(--u) - var(--len) * var(--u) / 2);
+  top: calc(var(--y) * var(--u) - var(--depth) / 2);
+  width: calc(var(--len) * var(--u));
+  height: var(--depth);
+  /* Its facing, from straight up (1) to straight down (0). */
+  --lit: calc(0.5 - 0.5 * sin(var(--a)));
+  --c: color-mix(in srgb, var(--metal-hi) calc(var(--lit) * 55%), color-mix(in srgb, var(--metal) 60%, var(--metal-lo)));
+  background: linear-gradient(var(--c), var(--c) 70%, color-mix(in srgb, var(--c) 70%, #000));
+  box-shadow: inset 0 calc(0.4 * var(--u)) 0 color-mix(in srgb, var(--metal-hi) 60%, transparent);
+  /* Stand it on its point of the outline, at right angles to the front, facing outwards (--a). */
+  transform: translateZ(calc(var(--depth) * -.5)) rotate(calc(var(--a) - 90deg)) rotateX(-90deg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* A flat phone shows its buttons from the front, standing out past its edge. */
+.btn {
+  position: absolute;
+  width: calc(3 * var(--u));
+  border-radius: calc(1.5 * var(--u));
+}
+.btn.l { left: calc(-2.2 * var(--u)); background: linear-gradient(90deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
+.btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
+.keys.front { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); opacity: calc(1 - var(--posed)); }
+.keys.front .btn { box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3); }
+/* A tilted phone has them on its sides: each a rounded key in the side's own plane, most of its depth wide – turned a quarter
+   about its long axis, out at the edge, halfway back – so perspective shapes it as it shapes the
+   side, both ways. Its layer shares the device's pose in 3D (preserve-3d), and a button on a side
+   turned away shows its back and is not drawn. Lit from above: a light top edge, and a dark rim
+   below and round it, where it stands out from the side. */
+.keys.side3d { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); transform-style: preserve-3d; }
+.keys.side3d .k {
+  position: absolute;
+  --kw: calc(var(--depth) * .62);
+  width: var(--kw);
+  border-radius: calc(var(--kw) * .38);
+  background: linear-gradient(90deg, var(--metal-lo), var(--metal) 30%, color-mix(in srgb, var(--metal) 75%, var(--metal-hi)) 55%, var(--metal) 80%, var(--metal-lo));
+  box-shadow:
+    inset 0 calc(0.6 * var(--u)) 0 color-mix(in srgb, var(--metal-hi) 70%, transparent),
+    inset 0 calc(-0.8 * var(--u)) 0 rgb(0 0 0 / .35),
+    0 0 0 calc(0.5 * var(--u)) rgb(0 0 0 / .45);
+  opacity: var(--posed);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.keys.side3d .k.l { left: calc(-0.8 * var(--u) - var(--kw) / 2); transform: translateZ(calc(var(--depth) * -.5)) rotateY(-90deg); }
+.keys.side3d .k.r { right: calc(-0.8 * var(--u) - var(--kw) / 2); transform: translateZ(calc(var(--depth) * -.5)) rotateY(90deg); }
+
+/* ——— Scroll ———
+   scroll="rise": tipped back as it comes up the page, upright once it reaches the middle.
+   scroll="turn": turned one way as it comes in, the other as it leaves.
+   The pose stays the page's; scrolling adds to it, by up to --frame-scroll-angle. A CSS scroll
+   timeline drives it, so no script runs while scrolling. Without scroll timelines, and for anyone
+   who asks for reduced motion, the device keeps its still pose. */
+:host([scroll="rise"]) .stage { --swing-x: calc(var(--device-frame-swing, 0) * var(--frame-scroll-angle, 30deg)); }
+:host([scroll="turn"]) .stage { --swing-y: calc(var(--device-frame-swing, 0) * var(--frame-scroll-angle, 30deg)); }
+@keyframes device-frame-rise { from { --device-frame-swing: 1; } to { --device-frame-swing: 0; } }
+@keyframes device-frame-turn { from { --device-frame-swing: 1; } to { --device-frame-swing: -1; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :host([scroll="rise"]) .stage { animation: device-frame-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+    :host([scroll="turn"]) .stage { animation: device-frame-turn linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  }
+}
 
 /* ——— Phone ——— */
 /* Titanium, in four finishes: a highlight, the metal, and its shade. */
@@ -64,15 +294,14 @@ const css = `
 .phone {
   position: relative;
   padding: calc(2.2 * var(--u));
-  border-radius: calc(${PHONE.radius + PHONE.bezel} * var(--u));
+  border-radius: var(--radius);
   /* The rim: light where it turns towards you, darker where it turns away. */
   background: linear-gradient(155deg, var(--metal-hi) 0%, var(--metal) 16%, var(--metal-lo) 48%, var(--metal) 84%, var(--metal-hi) 100%);
   box-shadow:
     /* A fine line of the finish's own highlight round the outside, where the edge catches light. */
     0 0 0 calc(0.5 * var(--u)) color-mix(in srgb, var(--metal-hi) 70%, transparent),
     inset 0 0 0 calc(0.4 * var(--u)) rgb(255 255 255 / .35),
-    inset 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / .2),
-    var(--frame-shadow);
+    inset 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / .2);
 }
 /* The black border round the glass, with the glass's own faint edge on its inside. */
 .bezel {
@@ -81,14 +310,6 @@ const css = `
   background: #050506;
   box-shadow: inset 0 0 0 calc(0.6 * var(--u)) #1d1d20;
 }
-.btn {
-  position: absolute;
-  width: calc(3 * var(--u));
-  border-radius: calc(1.5 * var(--u));
-  box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3);
-}
-.btn.l { left: calc(-2.2 * var(--u)); background: linear-gradient(90deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
-.btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
 .action { top: calc(118 * var(--u)); height: calc(32 * var(--u)); }
 .up     { top: calc(172 * var(--u)); height: calc(62 * var(--u)); }
 .down   { top: calc(246 * var(--u)); height: calc(62 * var(--u)); }
@@ -102,7 +323,7 @@ const css = `
   /* Clips a child that does not know it is rounded – a video, an iframe – in Safari too. */
   isolation: isolate;
 }
-.phone ::slotted(*) {
+.screen > slot:not([name])::slotted(*) {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
@@ -117,11 +338,16 @@ const css = `
   pointer-events: none;
   z-index: 2;
 }
+/* The Dynamic Island: an iPhone 18 Pro's by default, 92 × 35 points 14 below the top of the screen;
+   island="wide" for the earlier one, 125 × 37 at 11. The clock and the icons are centred on it. */
+:host { --island-w: 92; --island-h: 35; --island-top: 14; }
+:host([island="wide"]) { --island-w: 125; --island-h: 37; --island-top: 11; }
+.status { --island-mid: calc(var(--island-top) + var(--island-h) / 2); }
 .time {
   position: absolute;
   left: 0;
   width: 34%;
-  top: calc(19 * var(--u));
+  top: calc((var(--island-mid) - 10.5) * var(--u));
   text-align: center;
   font: 600 calc(17 * var(--u)) / 1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -0.02em;
@@ -129,11 +355,11 @@ const css = `
 .island {
   position: absolute;
   left: 50%;
-  top: calc(11 * var(--u));
-  width: calc(125 * var(--u));
-  height: calc(37 * var(--u));
-  margin-left: calc(-62.5 * var(--u));
-  border-radius: calc(18.5 * var(--u));
+  top: calc(var(--island-top) * var(--u));
+  width: calc(var(--island-w) * var(--u));
+  height: calc(var(--island-h) * var(--u));
+  margin-left: calc(var(--island-w) / -2 * var(--u));
+  border-radius: calc(var(--island-h) / 2 * var(--u));
   /* The front camera behind the glass, at the island's right end: a dark ring, a tinted lens and
      the glint of light on it – small, and only just there, as on the device. */
   background:
@@ -154,10 +380,17 @@ const css = `
   position: absolute;
   right: 0;
   width: 34%;
-  top: calc(21 * var(--u));
+  top: calc((var(--island-mid) - 6) * var(--u));
   height: calc(12 * var(--u));
   fill: currentColor;
 }
+/* Each icon in its own place, which a page can fill with its own: <svg slot="wifi">. A page's icon
+   is drawn in the place's box, in the status bar's colour when it uses currentColor. */
+.icons > span { position: absolute; top: 0; height: 100%; }
+.icons .signal  { left: calc(50% - 46 * var(--u)); width: calc(17.6 * var(--u)); }
+.icons .wifi    { left: calc(50% - 20 * var(--u)); width: calc(17 * var(--u)); }
+.icons .battery { left: calc(50% + 3 * var(--u)); width: calc(27.3 * var(--u)); }
+.icons svg, .icons ::slotted(*) { display: block; width: 100%; height: 100%; }
 .home {
   position: absolute;
   left: 50%;
@@ -181,40 +414,64 @@ const css = `
 
 /* ——— Window ——— */
 .window {
-  border-radius: 0.6rem;
+  position: relative;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--frame-screen);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .12), var(--frame-shadow);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .12);
 }
+/* The title bar follows the window's width between two sizes: as it always was from about 1100px
+   wide, down to about 60 % of that for a narrow one, so it does not crowd a small window. */
 .bar {
   position: relative;
-  height: 1.9rem;
+  height: clamp(1.15rem, 2.8cqw, 1.9rem);
   display: flex;
   align-items: center;
   justify-content: center;
   background: #ebe9e6;
   color: #57544f;
-  font: 500 0.78rem / 1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font: 500 clamp(0.6rem, 1.15cqw, 0.78rem) / 1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   line-height: 1;
 }
 @media (prefers-color-scheme: dark) {
   .bar { background: #262624; color: #a9a59e; }
-  .window { box-shadow: 0 0 0 1px rgb(255 255 255 / .12), var(--frame-shadow); }
+  .window { box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
 }
 /* Three neutral dots: a window, without claiming to be any one system's. */
-.dots { position: absolute; left: 0.8rem; top: 50%; display: flex; gap: 0.4rem; transform: translateY(-50%); }
-.dots i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: currentColor; opacity: .35; }
+.dots { position: absolute; left: clamp(0.5rem, 1.2cqw, 0.8rem); top: 50%; display: flex; gap: clamp(0.25rem, 0.6cqw, 0.4rem); transform: translateY(-50%); }
+.dots i { width: clamp(0.38rem, 0.9cqw, 0.6rem); height: clamp(0.38rem, 0.9cqw, 0.6rem); border-radius: 50%; background: currentColor; opacity: .35; }
 .view { position: relative; overflow: hidden; }
-.window ::slotted(*) { display: block !important; width: 100% !important; height: auto; }
+.view > slot:not([name])::slotted(*) { display: block !important; width: 100% !important; height: auto; }
 .window .live { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
 `;
 
-// iOS's own shapes: four bars, a fan of three wedges, a battery with its cap.
-const ICONS = `<svg class="icons" viewBox="0 0 120 12" aria-hidden="true">
-  <g transform="translate(14 0)"><rect x="0" y="7.5" width="3.2" height="4.5" rx="1"/><rect x="4.8" y="5" width="3.2" height="7" rx="1"/><rect x="9.6" y="2.5" width="3.2" height="9.5" rx="1"/><rect x="14.4" y="0" width="3.2" height="12" rx="1"/></g>
-  <g transform="translate(40 0)"><path stroke="currentColor" stroke-width=".4" stroke-linejoin="round" d="M8.5 11.6L5.95 9.05A3.6 3.6 0 0 1 11.05 9.05ZM4.82 7.92L3.13 6.23A7.6 7.6 0 0 1 13.87 6.23L12.18 7.92A5.2 5.2 0 0 0 4.82 7.92ZM1.99 5.09L0.44 3.54A11.4 11.4 0 0 1 16.56 3.54L15.01 5.09A9.2 9.2 0 0 0 1.99 5.09Z"/></g>
-  <g transform="translate(63 0)"><rect x=".5" y=".5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".35"/><rect x="2.5" y="2.5" width="20" height="7" rx="1.8"/><path d="M26 4v4c.8-.3 1.3-1.1 1.3-2S26.8 4.3 26 4Z" opacity=".4"/></g>
-</svg>`;
+// iOS's own shapes: four bars, a fan of three wedges, a battery with its cap. Each is the fallback
+// of a slot, so a page can put its own icon in its place.
+const ICONS = `<span class="icons" aria-hidden="true">
+  <span class="signal"><slot name="signal"><svg viewBox="0 0 17.6 12"><rect x="0" y="7.5" width="3.2" height="4.5" rx="1"/><rect x="4.8" y="5" width="3.2" height="7" rx="1"/><rect x="9.6" y="2.5" width="3.2" height="9.5" rx="1"/><rect x="14.4" y="0" width="3.2" height="12" rx="1"/></svg></slot></span>
+  <span class="wifi"><slot name="wifi"><svg viewBox="0 0 17 12"><path stroke="currentColor" stroke-width=".4" stroke-linejoin="round" d="M8.5 11.6L5.95 9.05A3.6 3.6 0 0 1 11.05 9.05ZM4.82 7.92L3.13 6.23A7.6 7.6 0 0 1 13.87 6.23L12.18 7.92A5.2 5.2 0 0 0 4.82 7.92ZM1.99 5.09L0.44 3.54A11.4 11.4 0 0 1 16.56 3.54L15.01 5.09A9.2 9.2 0 0 0 1.99 5.09Z"/></svg></slot></span>
+  <span class="battery"><slot name="battery"><svg viewBox="0 0 27.3 12"><rect x=".5" y=".5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".35"/><rect x="2.5" y="2.5" width="20" height="7" rx="1.8"/><path d="M26 4v4c.8-.3 1.3-1.1 1.3-2S26.8 4.3 26 4Z" opacity=".4"/></svg></slot></span>
+</span>`;
+
+// The action button and the volume buttons on the left, the side button on the right.
+const BUTTONS = `<i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>`;
+
+// The phone's sides: one strip on each straight side and nine round each corner, given as the
+// centre of the facet (x, y), its length and the way it faces (0 to the right, 90 down), in the
+// frame's units, 417 × 876 with corners of 67.
+const SIDES = (() => {
+  const W = PHONE.w + 2 * PHONE.bezel, H = PHONE.h + 2 * PHONE.bezel, R = PHONE.radius + PHONE.bezel, N = 9, step = 90 / N;
+  const strip = (x, y, len, a) => `<i style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--len:${len.toFixed(2)};--a:${a}deg"></i>`;
+  const out = [strip(W / 2, 0, W - 2 * R + 2, -90), strip(W, H / 2, H - 2 * R + 2, 0), strip(W / 2, H, W - 2 * R + 2, 90), strip(0, H / 2, H - 2 * R + 2, 180)];
+  const corners = [[W - R, R, -90], [W - R, H - R, 0], [R, H - R, 90], [R, R, 180]]; // centre, and the angle the corner starts at
+  const chord = 2 * R * Math.sin((step / 2) * Math.PI / 180), mid = R * Math.cos((step / 2) * Math.PI / 180);
+  for (const [cx, cy, from] of corners)
+    for (let k = 0; k < N; k++) {
+      const a = from + step * (k + 0.5), r = (a * Math.PI) / 180;
+      out.push(strip(cx + mid * Math.cos(r), cy + mid * Math.sin(r), chord + 1.5, a));
+    }
+  return out.join("");
+})();
 
 // <picture> is slotted as a whole, and ::slotted cannot reach the <img> inside it, so that one
 // rule lives in the document. Added once, whichever frame is defined first.
@@ -224,6 +481,12 @@ const size = (s, fallback) => {
   const m = /^(\d+)\s*x\s*(\d+)$/.exec(s || "");
   return m ? { w: +m[1], h: +m[2] } : fallback;
 };
+
+// Scrolling animates one number, from 1 to 0 or -1. Registered, it moves smoothly; unregistered,
+// a custom property would jump from one value to the next halfway.
+try {
+  CSS.registerProperty({ name: "--device-frame-swing", syntax: "<number>", inherits: false, initialValue: "0" });
+} catch {} // already registered, by another copy of this file
 
 export class DeviceFrame extends HTMLElement {
   static observedAttributes = ["device", "src", "viewport", "time", "title"];
@@ -238,7 +501,7 @@ export class DeviceFrame extends HTMLElement {
       document.head.append(style);
     }
     // One observer per frame: a live page is drawn at its own viewport and scaled to the
-    // screen, so the scale has to follow the frame's width.
+    // screen, so the scale has to follow the frame's width; and a tilt needs the device's height.
     this.resize = new ResizeObserver(() => this.fit());
   }
 
@@ -277,11 +540,15 @@ export class DeviceFrame extends HTMLElement {
     const vp = size(this.getAttribute("viewport"), this.device === "phone" ? { w: PHONE.w, h: PHONE.h - PHONE.top - PHONE.bottom } : { w: 1280, h: 800 });
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
-      `<style>${css}</style>` +
+      `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i class="reach"></i><i class="contact"></i><b class="behind"></b></div>` +
+      (this.device === "phone"
+        ? `<div class="body" aria-hidden="true">${SIDES}</div>
+           <div class="keys side3d" aria-hidden="true">${BUTTONS.replaceAll('class="btn', 'class="k')}</div>
+           <div class="keys front" aria-hidden="true">${BUTTONS}</div>`
+        : "") +
       (this.device === "phone"
         ? `<div class="phone" part="device">
-            <i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>
-            <div class="bezel">
+                        <div class="bezel">
               <div class="screen" part="screen">
                 ${live}
                 <div class="status" aria-hidden="true"><span class="time">${escape(this.getAttribute("time") || "9:41")}</span><span class="island"></span>${ICONS}</div>
@@ -292,8 +559,10 @@ export class DeviceFrame extends HTMLElement {
         : `<div class="window" part="device">
             <div class="bar" part="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${escape(title)}</span></div>
             <div class="view" part="screen" ${src ? `style="aspect-ratio: ${vp.w} / ${vp.h}"` : ""}>${live}</div>
-          </div>`);
+          </div>`) +
+      `</div>`;
     this.resize.disconnect();
+    this.resize.observe(this.shadowRoot.querySelector("[part=device]"));
     if (src) {
       this.viewportWidth = vp.w;
       this.resize.observe(this.shadowRoot.querySelector(".screen, .view"));
@@ -301,10 +570,18 @@ export class DeviceFrame extends HTMLElement {
   }
 
   // The live page keeps its own viewport; only its picture is scaled to the screen.
+  // The screen's width is its layout width, before any transform. getBoundingClientRect() is the
+  // box a transformed screen covers on the page: wider when the device is turned, narrower when it
+  // is tilted, and wrong too when the page transforms the element or one of its ancestors. Not
+  // clientWidth or offsetWidth either: integers, off by a fraction. The computed width is the used
+  // width, fractions and all, and ignores transforms.
+  // The device's height, untransformed, for the pose to keep a tilted device within its size.
   fit() {
+    const device = this.shadowRoot.querySelector("[part=device]");
+    if (device) this.shadowRoot.querySelector(".stage").style.setProperty("--device-h", getComputedStyle(device).height);
     const frame = this.shadowRoot.querySelector(".live");
     const box = this.shadowRoot.querySelector(".screen, .view");
-    if (frame && box) frame.style.transform = `scale(${box.getBoundingClientRect().width / this.viewportWidth})`; // not clientWidth: an integer, and off by a fraction
+    if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) / this.viewportWidth})`;
   }
 }
 

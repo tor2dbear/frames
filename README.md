@@ -35,6 +35,7 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 | `title`    | the window's title; for a live page, also the iframe's accessible name |
 | `finish`   | the phone's metal: `black` (default), `natural`, `white`, `desert`, `purple` or `gold` |
 | `glare`    | `off` leaves the glass without its faint reflection |
+| `island`   | the Dynamic Island: an iPhone 18 Pro's by default (92 × 35 points), `wide` for the earlier one (125 × 37) |
 | `tilt`     | a pose: `left`, `right` or `back` (see [Tilted](#tilted)) |
 | `scroll`   | `rise` or `turn`: the pose moves as the page scrolls (see [On scroll](#on-scroll)) |
 
@@ -45,6 +46,17 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 | `--frame-screen` | the screen behind a live page's status bar |
 
 `::part(device)`, `::part(screen)`, `::part(bar)` and `::part(page)` reach inside for anything else.
+
+The status bar's icons are slots, `signal`, `wifi` and `battery`, each with iOS's own as its
+default. A page can put its own icon in any of them, drawn in that icon's place, in the status
+bar's colour when it uses `currentColor`; `time` sets the clock:
+
+```html
+<device-frame time="8:15">
+  <img src="list.png" alt="…">
+  <svg slot="wifi" viewBox="0 0 12 12" aria-hidden="true">…an RSS icon…</svg>
+</device-frame>
+```
 
 ### Tilted
 

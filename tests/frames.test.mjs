@@ -62,8 +62,9 @@ test("a phone's screen is 393 × 852, and everything on it scales with the frame
     const u = host.w / 417;
     assert.ok(Math.abs(screen.w / screen.h - 393 / 852) < 0.002, width);
     assert.ok(Math.abs(screen.w - 393 * u) < 0.5, `${width}: screen ${screen.w} against ${393 * u}`);
-    assert.ok(Math.abs(island.w - 125 * u) < 0.5, `${width}: island ${island.w}`);
-    assert.ok(Math.abs(island.y - screen.y - 11 * u) < 0.5, `${width}: island top`);
+    assert.ok(Math.abs(island.w - 92 * u) < 0.5, `${width}: island ${island.w}`);
+    assert.ok(Math.abs(island.h - 35 * u) < 0.5, `${width}: island height ${island.h}`);
+    assert.ok(Math.abs(island.y - screen.y - 14 * u) < 0.5, `${width}: island top`);
     assert.ok(Math.abs(island.x + island.w / 2 - (screen.x + screen.w / 2)) < 0.5, `${width}: island centred`);
     await page.close();
   }
@@ -439,5 +440,32 @@ test("the side grows smoothly as the phone turns: never back, never in jumps", a
   }
   for (let i = 1; i < seen.length; i++) assert.ok(seen[i] >= seen[i - 1] - 0.05, `step ${i}: ${seen.map((s) => s.toFixed(2)).join(" ")}`);
   assert.ok(seen.at(-1) - seen[0] > 1.5, `it grows: ${seen.map((s) => s.toFixed(2)).join(" ")}`);
+  await page.close();
+});
+
+test("island='wide' is the earlier, wider Dynamic Island; the clock and the icons stay centred on either", async () => {
+  const page = await open(`<device-frame>${IMG}</device-frame><device-frame island="wide">${IMG}</device-frame>`);
+  const parts = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+    const r = f.shadowRoot, box = (s) => r.querySelector(s).getBoundingClientRect(), screen = box(".screen"), u = f.getBoundingClientRect().width / 417;
+    const mid = (b) => (b.top + b.height / 2 - screen.top) / u;
+    return { w: box(".island").width / u, h: box(".island").height / u, top: (box(".island").top - screen.top) / u, island: mid(box(".island")), icons: mid(box(".icons")) };
+  }));
+  assert.ok(Math.abs(parts[1].w - 125) < 0.5 && Math.abs(parts[1].h - 37) < 0.5 && Math.abs(parts[1].top - 11) < 0.5, JSON.stringify(parts[1]));
+  for (const p of parts) assert.ok(Math.abs(p.icons - p.island) < 0.5, `icons centred on the island: ${JSON.stringify(p)}`);
+  await page.close();
+});
+
+test("a page can put its own icon in the status bar, in its place and its colour", async () => {
+  const RSS = `<svg slot="wifi" viewBox="0 0 12 12"><circle cx="2" cy="10" r="1.6" fill="currentColor"/><path d="M1 5a6 6 0 0 1 6 6M1 1a10 10 0 0 1 10 10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
+  const page = await open(`<device-frame ink="white">${IMG}${RSS}</device-frame>`);
+  await page.waitForFunction(() => document.querySelector("img").complete);
+  const [mine, place, img, screen, color] = await page.evaluate(() => {
+    const f = document.querySelector("device-frame"), r = f.shadowRoot, b = (e) => { const x = e.getBoundingClientRect(); return [x.x, x.y, x.width, x.height].map((n) => Math.round(n * 10) / 10); };
+    return [b(document.querySelector("svg[slot=wifi]")), b(r.querySelector(".icons .wifi")), b(document.querySelector("img")), b(r.querySelector(".screen")), getComputedStyle(document.querySelector("svg[slot=wifi]")).color];
+  });
+  assert.deepEqual(mine, place, "drawn in the Wi-Fi icon's place");
+  assert.equal(await page.evaluate(() => document.querySelector("device-frame").shadowRoot.querySelector("slot[name=wifi]").assignedElements().length), 1, "in place of the default icon");
+  assert.deepEqual(img, screen, "the picture still fills the screen");
+  assert.equal(color, "rgb(255, 255, 255)", "in the status bar's colour");
   await page.close();
 });

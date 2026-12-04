@@ -25,11 +25,16 @@
 //   title    the window's title; for a live page, also the iframe's accessible name
 //   finish   the phone's metal: "black" (default), "natural", "white", "desert", "purple" or "gold"
 //   glare    "off" leaves the glass without its faint reflection
+//   island   the Dynamic Island: an iPhone 18 Pro's by default, "wide" for the earlier, wider one
 //   tilt     a pose: "left", "right" or "back". It sets the --frame-tilt-*, --frame-rotate and
 //            --frame-skew-* below, and the element's own style overrides any one of them
 //   scroll   "rise" (tipped back coming up the page, upright by its middle) or "turn" (turned
 //            one way coming in, the other going out), on top of the pose. Still for anyone who
 //            prefers reduced motion
+//
+// Slots
+//   signal, wifi, battery   the status bar's icons, each replaced by a page's own:
+//                           <svg slot="wifi" viewBox="…">…</svg>, drawn in currentColor
 //
 // Custom properties
 //   --frame-width        the element's width (phone 18rem, window 100%)
@@ -251,7 +256,7 @@ const css = `
   /* Clips a child that does not know it is rounded – a video, an iframe – in Safari too. */
   isolation: isolate;
 }
-.phone ::slotted(*) {
+.screen > slot:not([name])::slotted(*) {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
@@ -266,11 +271,16 @@ const css = `
   pointer-events: none;
   z-index: 2;
 }
+/* The Dynamic Island: an iPhone 18 Pro's by default, 92 × 35 points 14 below the top of the screen;
+   island="wide" for the earlier one, 125 × 37 at 11. The clock and the icons are centred on it. */
+:host { --island-w: 92; --island-h: 35; --island-top: 14; }
+:host([island="wide"]) { --island-w: 125; --island-h: 37; --island-top: 11; }
+.status { --island-mid: calc(var(--island-top) + var(--island-h) / 2); }
 .time {
   position: absolute;
   left: 0;
   width: 34%;
-  top: calc(19 * var(--u));
+  top: calc((var(--island-mid) - 10.5) * var(--u));
   text-align: center;
   font: 600 calc(17 * var(--u)) / 1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   letter-spacing: -0.02em;
@@ -278,11 +288,11 @@ const css = `
 .island {
   position: absolute;
   left: 50%;
-  top: calc(11 * var(--u));
-  width: calc(125 * var(--u));
-  height: calc(37 * var(--u));
-  margin-left: calc(-62.5 * var(--u));
-  border-radius: calc(18.5 * var(--u));
+  top: calc(var(--island-top) * var(--u));
+  width: calc(var(--island-w) * var(--u));
+  height: calc(var(--island-h) * var(--u));
+  margin-left: calc(var(--island-w) / -2 * var(--u));
+  border-radius: calc(var(--island-h) / 2 * var(--u));
   /* The front camera behind the glass, at the island's right end: a dark ring, a tinted lens and
      the glint of light on it – small, and only just there, as on the device. */
   background:
@@ -303,10 +313,17 @@ const css = `
   position: absolute;
   right: 0;
   width: 34%;
-  top: calc(21 * var(--u));
+  top: calc((var(--island-mid) - 6) * var(--u));
   height: calc(12 * var(--u));
   fill: currentColor;
 }
+/* Each icon in its own place, which a page can fill with its own: <svg slot="wifi">. A page's icon
+   is drawn in the place's box, in the status bar's colour when it uses currentColor. */
+.icons > span { position: absolute; top: 0; height: 100%; }
+.icons .signal  { left: calc(50% - 46 * var(--u)); width: calc(17.6 * var(--u)); }
+.icons .wifi    { left: calc(50% - 20 * var(--u)); width: calc(17 * var(--u)); }
+.icons .battery { left: calc(50% + 3 * var(--u)); width: calc(27.3 * var(--u)); }
+.icons svg, .icons ::slotted(*) { display: block; width: 100%; height: 100%; }
 .home {
   position: absolute;
   left: 50%;
@@ -355,16 +372,17 @@ const css = `
 .dots { position: absolute; left: 0.8rem; top: 50%; display: flex; gap: 0.4rem; transform: translateY(-50%); }
 .dots i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: currentColor; opacity: .35; }
 .view { position: relative; overflow: hidden; }
-.window ::slotted(*) { display: block !important; width: 100% !important; height: auto; }
+.view > slot:not([name])::slotted(*) { display: block !important; width: 100% !important; height: auto; }
 .window .live { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
 `;
 
-// iOS's own shapes: four bars, a fan of three wedges, a battery with its cap.
-const ICONS = `<svg class="icons" viewBox="0 0 120 12" aria-hidden="true">
-  <g transform="translate(14 0)"><rect x="0" y="7.5" width="3.2" height="4.5" rx="1"/><rect x="4.8" y="5" width="3.2" height="7" rx="1"/><rect x="9.6" y="2.5" width="3.2" height="9.5" rx="1"/><rect x="14.4" y="0" width="3.2" height="12" rx="1"/></g>
-  <g transform="translate(40 0)"><path stroke="currentColor" stroke-width=".4" stroke-linejoin="round" d="M8.5 11.6L5.95 9.05A3.6 3.6 0 0 1 11.05 9.05ZM4.82 7.92L3.13 6.23A7.6 7.6 0 0 1 13.87 6.23L12.18 7.92A5.2 5.2 0 0 0 4.82 7.92ZM1.99 5.09L0.44 3.54A11.4 11.4 0 0 1 16.56 3.54L15.01 5.09A9.2 9.2 0 0 0 1.99 5.09Z"/></g>
-  <g transform="translate(63 0)"><rect x=".5" y=".5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".35"/><rect x="2.5" y="2.5" width="20" height="7" rx="1.8"/><path d="M26 4v4c.8-.3 1.3-1.1 1.3-2S26.8 4.3 26 4Z" opacity=".4"/></g>
-</svg>`;
+// iOS's own shapes: four bars, a fan of three wedges, a battery with its cap. Each is the fallback
+// of a slot, so a page can put its own icon in its place.
+const ICONS = `<span class="icons" aria-hidden="true">
+  <span class="signal"><slot name="signal"><svg viewBox="0 0 17.6 12"><rect x="0" y="7.5" width="3.2" height="4.5" rx="1"/><rect x="4.8" y="5" width="3.2" height="7" rx="1"/><rect x="9.6" y="2.5" width="3.2" height="9.5" rx="1"/><rect x="14.4" y="0" width="3.2" height="12" rx="1"/></svg></slot></span>
+  <span class="wifi"><slot name="wifi"><svg viewBox="0 0 17 12"><path stroke="currentColor" stroke-width=".4" stroke-linejoin="round" d="M8.5 11.6L5.95 9.05A3.6 3.6 0 0 1 11.05 9.05ZM4.82 7.92L3.13 6.23A7.6 7.6 0 0 1 13.87 6.23L12.18 7.92A5.2 5.2 0 0 0 4.82 7.92ZM1.99 5.09L0.44 3.54A11.4 11.4 0 0 1 16.56 3.54L15.01 5.09A9.2 9.2 0 0 0 1.99 5.09Z"/></svg></slot></span>
+  <span class="battery"><slot name="battery"><svg viewBox="0 0 27.3 12"><rect x=".5" y=".5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".35"/><rect x="2.5" y="2.5" width="20" height="7" rx="1.8"/><path d="M26 4v4c.8-.3 1.3-1.1 1.3-2S26.8 4.3 26 4Z" opacity=".4"/></svg></slot></span>
+</span>`;
 
 // The action button and the volume buttons on the left, the side button on the right.
 const BUTTONS = `<i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>`;

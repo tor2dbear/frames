@@ -23,6 +23,10 @@ built in 3D, lit by the way they face; a window has none) and scroll (`scroll="r
 scroll timeline, still under reduced motion). A tilt is pushed back until its nearest corner lies in the page, so
 perspective never makes it larger than its box.
 
+Also in the same PR, from the review: the Dynamic Island is an iPhone 18 Pro's by default
+(92 × 35, `island="wide"` for the earlier one), and the status bar's icons are slots (`signal`,
+`wifi`, `battery`), so Margin can show an RSS icon in place of Wi-Fi.
+
 ## To check on a real iPhone and in Safari
 - Text and the screenshot are sharp on a tilted frame (Safari rasterises 3D layers its own way).
 - A live page's iframe stays clipped by the screen's rounded corners when tilted

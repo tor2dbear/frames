@@ -511,21 +511,14 @@ async function shadowAround(style) {
   return { above, below, left, right };
 }
 
-test("the shadow lies at the base and never above the phone; the more it leans, the further it reaches", async () => {
+test("the shadow lies at the base and never above the phone; tipping back only softens it, turning casts it behind", async () => {
   const upright = await shadowAround("");
   const tipped = await shadowAround("--frame-tilt-x: 30deg");
-  const turned = await shadowAround("--frame-tilt-y: 30deg");
-  for (const [name, s] of Object.entries({ upright, tipped, turned })) assert.ok(s.above < 1, `${name}: nothing above the phone: ${JSON.stringify(s)}`);
+  const right = await shadowAround("--frame-tilt-y: 30deg");
+  const left = await shadowAround("--frame-tilt-y: -30deg");
+  for (const [name, s] of Object.entries({ upright, tipped, right, left })) assert.ok(s.above < 1, `${name}: nothing above the phone: ${JSON.stringify(s)}`);
   assert.ok(upright.below > 5, `upright: at the base: ${upright.below}`);
-  // Far below the base, only a leaning phone's shadow reaches.
-  const far = async (style) => {
-    const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 140px 220px"><device-frame finish="white" style="--frame-width: 12rem; --frame-depth: 0px; ${style}">${IMG}</device-frame></div>`, { viewport: { width: 760, height: 900 } });
-    await page.waitForFunction(() => document.querySelector("img").complete);
-    const d = await page.evaluate(() => { const r = document.querySelector("device-frame").shadowRoot.querySelector("[part=device]").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
-    const [dark] = await darkness(page, [[d.x + d.w * 0.3, d.y + d.h + 45, d.w * 0.4, 15]]);
-    await page.close();
-    return dark;
-  };
-  const [farUpright, farTipped] = [await far(""), await far("--frame-tilt-x: 30deg")];
-  assert.ok(farTipped > farUpright + 2, `tipped back, it reaches further: ${farTipped} against ${farUpright}`);
+  assert.ok(tipped.below > 2 && tipped.below < upright.below, `tipped back: still at the base, lighter: ${tipped.below} against ${upright.below}`);
+  assert.ok(right.left > right.right + 3, `turned right, the shadow is behind it, on the left: ${JSON.stringify(right)}`);
+  assert.ok(left.right > left.left + 3, `turned left, on the right: ${JSON.stringify(left)}`);
 });

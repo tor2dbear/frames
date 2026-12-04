@@ -130,11 +130,11 @@ const css = `
 }
 /* The shadow. The device stands on a surface, and its shadow lies on it, from its base: a soft,
    darker contact shadow where it stands, as wide as the device looks there, and a longer shadow
-   reaching out from the base. The more the device leans – tipped back or rotated – the longer that
-   shadow reaches, and the softer it gets; it never rises above the base. Turning it to the side
-   moves nothing: the shadow only gets softer and lighter. It falls straight down by default, to
-   the side with --frame-light, and --frame-lift raises the device off the surface, the shadow
-   dropping and softening with it.
+   reaching out from the base; it never rises above the base. Tipping the device back keeps that
+   shadow as it is, only softer and lighter. Turning it to the side adds a shadow behind it: its
+   own outline, in its pose, on the side away from where it faces, soft. Rotating it in the page
+   lengthens the shadow. It falls straight down by default, to the side with --frame-light, and
+   --frame-lift raises the device off the surface, the shadow dropping and softening with it.
    Where the base is follows from the angles, in CSS, so the shadow keeps to the base through a
    scroll's turn too. Nothing of the device goes through the blur. */
 .stage {
@@ -150,10 +150,10 @@ const css = `
   /* How deep the shadow is drawn: from the device's height, but no deeper than a phone's of 18rem –
      a window is far larger than a phone, and its shadow would be a heavy band. */
   --S: min(var(--H), 38rem);
-  /* How far the device leans, 0 standing straight up; and how far it is turned to the side, which
-     only softens the shadow. */
-  --lean: calc(max(sin(var(--tx)), -1 * sin(var(--tx))) + 0.6 * var(--sin-r));
-  --turn: max(sin(var(--ty)), -1 * sin(var(--ty)));
+  /* How far the device is rotated in the page, which lengthens the shadow; how far it is tipped
+     back or turned, which soften it. */
+  --lean: calc(0.6 * var(--sin-r));
+  --turn: calc(max(sin(var(--ty)), -1 * sin(var(--ty))) + max(sin(var(--tx)), -1 * sin(var(--tx))));
   /* Light from the side comes in low, and casts a longer shadow. */
   --reach: calc((var(--S) * (0.14 + 0.3 * var(--lean)) + var(--lift)) * (1 + 1.5 * max(sin(var(--frame-light, 0deg)), -1 * sin(var(--frame-light, 0deg)))));
 }
@@ -174,6 +174,19 @@ const css = `
   filter: blur(calc(0.3rem + var(--reach) * 0.1 + var(--S) * 0.04 * var(--turn)));
   opacity: calc(1 - 0.35 * var(--turn));
 }
+/* A turned device's shadow behind it: its outline in its pose, moved away from where it faces – by
+   a quarter of its height for a quarter turn – and a little down, very soft, and only as strong as
+   the turn. */
+.cast .behind {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: var(--c);
+  transform: translate(calc(sin(var(--ty)) * var(--S) * -0.25), calc(var(--S) * 0.05 + var(--lift))) var(--pose) scale(.92);
+  filter: blur(calc(var(--S) * 0.07 + var(--lift) * 0.4));
+  opacity: min(0.55, 1.4 * max(sin(var(--ty)), -1 * sin(var(--ty))));
+}
+.cast { perspective: var(--frame-perspective, 400cqw); }
 .cast .contact {
   width: calc(var(--base-w) * 1.02);
   height: calc(var(--S) * 0.035 + var(--lift) * 0.3);
@@ -517,7 +530,7 @@ export class DeviceFrame extends HTMLElement {
     const vp = size(this.getAttribute("viewport"), this.device === "phone" ? { w: PHONE.w, h: PHONE.h - PHONE.top - PHONE.bottom } : { w: 1280, h: 800 });
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
-      `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i class="reach"></i><i class="contact"></i></div>` +
+      `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i class="reach"></i><i class="contact"></i><b class="behind"></b></div>` +
       (this.device === "phone"
         ? `<div class="body" aria-hidden="true">${SIDES}</div>
            <div class="keys side3d" aria-hidden="true">${BUTTONS.replaceAll('class="btn', 'class="k')}</div>

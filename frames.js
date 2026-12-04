@@ -50,10 +50,10 @@
 //   --frame-depth        how deep a tilted phone is, its sides and buttons shown as it turns:
 //                        11.5cqw, an iPhone's, by default; 0 for none. A window has no depth
 //   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
-//   --frame-lift         how far the device floats in front of the page, which its shadow falls on:
-//                        4.5rem by default. Further, and the shadow falls further and softer
+//   --frame-lift         how far the device stands off the surface its shadow lies on: 0 by
+//                        default, standing on it. Higher, and the shadow drops and softens
 //   --frame-light        where the light comes from: 0deg, straight above, by default; positive
-//                        from the left, so the shadow falls to the right
+//                        from the left, so the shadow reaches out to the right, longer
 //   --frame-shadow-color the shadow's colour and strength: rgb(0 0 0 / .45); transparent for none
 //
 // A pose moves only the picture of the device: the element keeps its place and size in the page,
@@ -128,40 +128,60 @@ const css = `
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-/* The shadow. The device floats --frame-lift in front of the page, lit from above (or from
-   --frame-light), and its shadow is its own outline, in its pose, laid flat on the page below it.
-   It also follows the device's pose: behind a turned device, on the side away from where it faces,
-   up behind it as it tips back, and down to its base as it stands up again. One transform, so the shadow
-   turns, stretches and moves with the device, flat or tilted, scrolling or still, and never
-   switches from one kind to another.
-   Two of them: a soft one, and a close one where the device is nearest the page. The device itself
-   never goes through the blur, which would soften its text. */
+/* The shadow. The device stands on a surface, and its shadow lies on it, from its base: a soft,
+   darker contact shadow where it stands, as wide as the device looks there, and a longer shadow
+   reaching out from the base. The more the device leans – tipped back, turned, rotated – the
+   longer that shadow reaches, and the softer it gets; it never rises above the base. It falls
+   straight down by default, to the side with --frame-light, a little behind a turned device, and
+   --frame-lift raises the device off the surface, the shadow dropping and softening with it.
+   Where the base is follows from the angles, in CSS, so the shadow keeps to the base through a
+   scroll's turn too. Nothing of the device goes through the blur. */
 .stage {
-  --lift: var(--frame-lift, 4.5rem);
-  --slope: .6;
-  --light-x: calc(sin(var(--frame-light, 0deg)) * var(--slope));
-  --light-y: calc(cos(var(--frame-light, 0deg)) * var(--slope));
-  /* How far the shadow follows the pose: a quarter of the device's height for a quarter turn;
-     sideways away from where it faces, up as it tips back. */
-  --follow: calc(var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw) / 4);
-  --face-x: calc(sin(var(--ty)) * var(--follow) * -1);
-  --face-y: calc(sin(var(--tx)) * cos(var(--ty)) * var(--follow) * -1);
+  --W: 100cqw;
+  --H: var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw);
+  --lift: var(--frame-lift, 0rem);
+  /* The base: the lowest point of the device, turned in the page by r and tipped by x, below the
+     centre. (Perspective moves it by a few per cent, which the blur hides.) */
+  --cos-r: max(cos(var(--r)), -1 * cos(var(--r)));
+  --sin-r: max(sin(var(--r)), -1 * sin(var(--r)));
+  --base-y: calc((var(--H) / 2 * var(--cos-r) + var(--W) / 2 * var(--sin-r)) * cos(var(--tx)));
+  --base-w: calc(var(--W) * max(cos(var(--ty)), -1 * cos(var(--ty))) * (0.35 + 0.65 * var(--cos-r)));
+  /* How deep the shadow is drawn: from the device's height, but no deeper than a phone's of 18rem –
+     a window is far larger than a phone, and its shadow would be a heavy band. */
+  --S: min(var(--H), 38rem);
+  /* How far the device leans, 0 standing straight up. */
+  --lean: calc(max(sin(var(--tx)), -1 * sin(var(--tx))) + 0.6 * max(sin(var(--ty)), -1 * sin(var(--ty))) + 0.6 * var(--sin-r));
+  /* Light from the side comes in low, and casts a longer shadow. */
+  --reach: calc((var(--S) * (0.14 + 0.3 * var(--lean)) + var(--lift)) * (1 + 1.5 * max(sin(var(--frame-light, 0deg)), -1 * sin(var(--frame-light, 0deg)))));
+  /* A turned device's shadow sits a little behind it, away from where it faces. */
+  --behind: calc(sin(var(--ty)) * var(--W) * -0.12);
 }
 .flat, .cast { position: absolute; inset: 0; pointer-events: none; }
 .flat { border-radius: var(--radius); box-shadow: var(--frame-shadow, none); opacity: calc(1 - var(--posed)); }
-.cast { perspective: var(--frame-perspective, 400cqw); --h: calc(var(--lift) * var(--k)); filter: blur(calc(var(--h) * var(--slope) * var(--soft))); }
-.cast.soft { --k: 1; --soft: .65; }
-.cast.close { --k: .3; --soft: .6; opacity: .7; }
-.cast i {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius);
-  background: var(--frame-shadow-color, rgb(0 0 0 / .45));
-  /* Posed, laid flat (z to almost nothing), then moved along the light and the way it faces. */
-  transform:
-    translate3d(calc(var(--h) * var(--light-x) + var(--face-x)), calc(var(--h) * var(--light-y) + var(--face-y)), calc(var(--h) * -1))
-    matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 1)
-    var(--pose) scale(.9);
+.cast { --c: var(--frame-shadow-color, rgb(0 0 0 / .45)); }
+/* A window is a picture of a screen, not an object on a desk: a lighter shadow. */
+:host([device="window"]) .cast { opacity: .6; }
+.cast i { position: absolute; left: 50%; top: calc(50% + var(--base-y) + var(--lift)); }
+.cast .reach {
+  width: calc(var(--base-w) * (1.1 + 0.2 * var(--lean)));
+  height: var(--reach);
+  margin-left: calc(var(--base-w) * (1.1 + 0.2 * var(--lean)) / -2);
+  margin-top: calc(var(--reach) * -0.12);
+  transform-origin: 50% 0;
+  transform: translateX(var(--behind)) skewX(var(--frame-light, 0deg));
+  background: radial-gradient(50% 100% at 50% 0, var(--c), color-mix(in srgb, var(--c) 55%, transparent) 45%, transparent);
+  filter: blur(calc(0.3rem + var(--reach) * 0.1));
+}
+.cast .contact {
+  width: calc(var(--base-w) * 1.02);
+  height: calc(var(--S) * 0.035 + var(--lift) * 0.3);
+  margin-left: calc(var(--base-w) * -0.51);
+  margin-top: calc((var(--S) * 0.035 + var(--lift) * 0.3) / -2);
+  border-radius: 50%;
+  transform: translateX(calc(var(--behind) * 0.4));
+  background: var(--c);
+  filter: blur(calc(0.15rem + var(--S) * 0.012 + var(--lift) * 0.35));
+  opacity: calc(0.85 - 0.3 * var(--lean));
 }
 
 /* ——— Depth ———
@@ -496,7 +516,7 @@ export class DeviceFrame extends HTMLElement {
     const vp = size(this.getAttribute("viewport"), this.device === "phone" ? { w: PHONE.w, h: PHONE.h - PHONE.top - PHONE.bottom } : { w: 1280, h: 800 });
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
-      `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast soft" aria-hidden="true"><i></i></div><div class="cast close" aria-hidden="true"><i></i></div>` +
+      `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i class="reach"></i><i class="contact"></i></div>` +
       (this.device === "phone"
         ? `<div class="body" aria-hidden="true">${SIDES}</div>
            <div class="keys side3d" aria-hidden="true">${BUTTONS.replaceAll('class="btn', 'class="k')}</div>

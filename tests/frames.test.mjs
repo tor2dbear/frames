@@ -254,7 +254,8 @@ test("a flat frame has an identity transform; flat or posed, one shadow, which n
   assert.equal(states[0].transform, "matrix(1, 0, 0, 1, 0, 0)", "flat: as before poses");
   assert.match(states[1].transform, /^matrix3d/);
   assert.deepEqual(states[2], states[0], "the element's own style overrides the preset");
-  assert.ok(states.every((s) => s.cast === states[0].cast), `the same shadow, flat or posed, phone or window: ${JSON.stringify(states)}`);
+  assert.ok(states.slice(0, 3).every((s) => s.cast === states[0].cast), `the same shadow, flat or posed: ${JSON.stringify(states)}`);
+  assert.ok(Number(states[3].cast) < Number(states[0].cast), `a window's is lighter: ${JSON.stringify(states)}`);
   await page.close();
 });
 
@@ -510,16 +511,21 @@ async function shadowAround(style) {
   return { above, below, left, right };
 }
 
-test("scroll='rise': tipped back, the shadow lies up behind the phone; upright, it has come down to the base", async () => {
-  const tipped = await shadowAround("--frame-tilt-x: 30deg");
+test("the shadow lies at the base and never above the phone; the more it leans, the further it reaches", async () => {
   const upright = await shadowAround("");
-  assert.ok(tipped.above > upright.above + 3, `above: ${tipped.above} tipped against ${upright.above} upright`);
-  assert.ok(upright.below > tipped.below + 3, `below: ${upright.below} upright against ${tipped.below} tipped`);
-});
-
-test("scroll='turn': the shadow falls behind the phone, on the side away from where it faces", async () => {
-  const right = await shadowAround("--frame-tilt-y: 30deg");
-  const left = await shadowAround("--frame-tilt-y: -30deg");
-  assert.ok(right.left > right.right + 5, `turned right, the shadow is on the left: ${JSON.stringify(right)}`);
-  assert.ok(left.right > left.left + 5, `turned left, the shadow is on the right: ${JSON.stringify(left)}`);
+  const tipped = await shadowAround("--frame-tilt-x: 30deg");
+  const turned = await shadowAround("--frame-tilt-y: 30deg");
+  for (const [name, s] of Object.entries({ upright, tipped, turned })) assert.ok(s.above < 1, `${name}: nothing above the phone: ${JSON.stringify(s)}`);
+  assert.ok(upright.below > 5, `upright: at the base: ${upright.below}`);
+  // Far below the base, only a leaning phone's shadow reaches.
+  const far = async (style) => {
+    const page = await open(`<style>body { margin: 0; background: #fff }</style><div style="padding: 140px 220px"><device-frame finish="white" style="--frame-width: 12rem; --frame-depth: 0px; ${style}">${IMG}</device-frame></div>`, { viewport: { width: 760, height: 900 } });
+    await page.waitForFunction(() => document.querySelector("img").complete);
+    const d = await page.evaluate(() => { const r = document.querySelector("device-frame").shadowRoot.querySelector("[part=device]").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+    const [dark] = await darkness(page, [[d.x + d.w * 0.3, d.y + d.h + 45, d.w * 0.4, 15]]);
+    await page.close();
+    return dark;
+  };
+  const [farUpright, farTipped] = [await far(""), await far("--frame-tilt-x: 30deg")];
+  assert.ok(farTipped > farUpright + 2, `tipped back, it reaches further: ${farTipped} against ${farUpright}`);
 });

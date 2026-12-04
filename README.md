@@ -81,8 +81,8 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-skew-x`, `--frame-skew-y` | slants it, as `skewX()` and `skewY()` do |
 | `--frame-perspective` | how far away the eye is: `400cqw`, four times the frame's width, so a small frame tilts like a large one; `none` for no foreshortening |
 | `--frame-depth` | how deep a tilted phone is: `11.5cqw`, an iPhone's depth against its width; `0` for none. A window has no depth |
-| `--frame-lift` | how far the device floats in front of the page: `4.5rem` by default. Further, and its shadow falls further and softer |
-| `--frame-light` | where the light comes from: `0deg`, straight above; positive from the left, so the shadow falls to the right |
+| `--frame-lift` | how far the device stands off the surface its shadow lies on: `0` by default. Higher, and the shadow drops and softens |
+| `--frame-light` | where the light comes from: `0deg`, straight above; positive from the left, so the shadow reaches out to the right, and longer |
 | `--frame-shadow-color` | the shadow's colour and strength: `rgb(0 0 0 / .45)`; `transparent` for none |
 
 Only the device moves. The element keeps its place and size in the page, so nothing around it
@@ -94,16 +94,17 @@ is laid out and scaled just as it is when flat.
 
 #### The shadow
 
-The device floats `--frame-lift` in front of the page, lit from above or from `--frame-light`, and
-its shadow is its own outline, in its pose, laid on the page below it. The shadow also follows the
-pose: behind a turned device, on the side away from where it faces; up behind the device as it
-tips back, and down to its base as it stands up again. So it turns, stretches and moves with the device,
-flat or tilted, still or scrolling, and never switches from one kind of shadow to another; a
-`box-shadow` would turn and foreshorten with the device like a sticker. The three properties set it
-per frame, or for every frame in a section:
+The device stands on a surface, and its shadow lies on it, from its base: a soft, darker contact
+shadow where it stands, as wide as the device looks there, and a longer shadow reaching out from
+the base. The more the device leans, tipped back, turned or rotated, the further that shadow
+reaches and the softer it gets; it never rises above the base. Where the base is follows from the
+angles, so the shadow keeps to it through a scroll's turn too, and it never switches from one
+kind of shadow to another. A `box-shadow` would turn and foreshorten with the device like a
+sticker. The three properties set it per frame, or for every frame in a section:
 
 ```html
-<device-frame tilt="left" style="--frame-lift: 6rem; --frame-light: -20deg"></device-frame>
+<device-frame tilt="left" style="--frame-light: -30deg"></device-frame>   <!-- light from the right -->
+<device-frame style="--frame-lift: 2rem"></device-frame>                   <!-- floating a little -->
 <section style="--frame-shadow-color: rgb(40 20 0 / .35)">…</section>
 ```
 

@@ -10,7 +10,8 @@ Show a tablet layout or a site as it looks in a browser, not only a phone and a 
 
 ## In this change: the tablet
 `device="tablet"`, an 11-inch iPad Pro, standing or lying (`orientation="landscape"`):
-- 834 × 1210 points, corners of 18, a bezel of about 7 mm with the front camera on the long side.
+- 834 × 1210 points, after Apple's dimensional drawing: screen corners of about 6 mm (31 points),
+  concentric with the body's, a bezel of 8.7 mm with the front camera on the long side.
 - A status bar with the clock and the date (`time`, `date`), Wi-Fi and the battery; no signal on a
   Wi-Fi iPad, unless `slot="signal"` gives one. No Dynamic Island.
 - Tilted, a solid 5.3 mm deep (`--frame-depth` 3cqw, 2.1cqw lying), with the top button and the

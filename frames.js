@@ -70,8 +70,10 @@
 // and a live page inside is laid out and scaled exactly as it is when flat.
 
 const PHONE = { w: 393, h: 852, bezel: 12, radius: 55, top: 54, bottom: 34 };
-// An iPad Pro 11-inch: a 834 × 1210 point screen with corners of 18, in a bezel of about 7 mm.
-const TABLET = { w: 834, h: 1210, bezel: 38, radius: 18, top: 24, bottom: 20 };
+// An iPad Pro 11-inch (M4), from Apple's dimensional drawing: a 160.13 × 232.32 mm screen, 834 ×
+// 1210 points (0.192 mm a point), in a body of 177.51 × 249.70 mm – a bezel of 8.69 mm, 45 points.
+// The screen's corners are about 6 mm, 31 points, and the body's concentric with them, 14.6 mm.
+const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 
 const css = `
 :host {
@@ -461,11 +463,11 @@ const css = `
 }
 /* The tablet's status bar: the clock and the date at the left, the icons at the right, both centred
    on the bar; a Wi-Fi iPad shows no signal. */
-.clock { position: absolute; left: calc(22 * var(--u)); top: calc((var(--top) / 2 - 6.5) * var(--u)); display: flex; gap: calc(6 * var(--u));
+.clock { position: absolute; left: calc(28 * var(--u)); top: calc((var(--top) / 2 - 6.5) * var(--u)); display: flex; gap: calc(6 * var(--u));
   font: 600 calc(13 * var(--u)) / 1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.01em; }
 .clock .time { position: static; width: auto; font: inherit; letter-spacing: inherit; }
 .clock .date { font-weight: 500; }
-:host([device="tablet"]) .icons { left: auto; right: calc(22 * var(--u)); width: calc(73.9 * var(--u)); top: calc((var(--top) / 2 - 5.5) * var(--u)); height: calc(11 * var(--u)); }
+:host([device="tablet"]) .icons { left: auto; right: calc(28 * var(--u)); width: calc(73.9 * var(--u)); top: calc((var(--top) / 2 - 5.5) * var(--u)); height: calc(11 * var(--u)); }
 :host([device="tablet"]) .icons .signal  { left: 0; }
 :host([device="tablet"]) .icons .wifi    { left: calc(23.6 * var(--u)); }
 :host([device="tablet"]) .icons .battery { left: calc(46.6 * var(--u)); }
@@ -539,13 +541,14 @@ const ICONS = (signal = SIGNAL) => `<span class="icons" aria-hidden="true">
 
 // The buttons: the side (l, r or t, the top), where along it and how long, in points.
 // The phone: the action button and the volume buttons on the left, the side button on the right.
-// The tablet: the top button on its top, near the right; the volume buttons on the right, near the
-// top. Lying landscape, turned a quarter to the left, they come to its left side and its top.
+// The tablet: the top button on its top, 12.06 mm long and ending 13.98 mm from the right; the
+// volume buttons on the right, 10.06 mm long, centred 19.33 and 31.39 mm from the top. Lying
+// landscape, turned a quarter to the left, they come to its left side and its top.
 const button = ([side, at, len]) => `<i class="btn ${side}" style="--at:${at};--len:${len}"></i>`;
 const BUTTONS = {
   phone: [["l", 118, 32], ["l", 172, 62], ["l", 246, 62], ["r", 206, 98]].map(button).join(""),
-  portrait: [["t", 740, 60], ["r", 110, 55], ["r", 175, 55]].map(button).join(""),
-  landscape: [["l", 110, 60], ["t", 110, 55], ["t", 175, 55]].map(button).join(""),
+  portrait: [["t", 788, 63], ["r", 74.5, 52], ["r", 137.3, 52]].map(button).join(""),
+  landscape: [["l", 73, 63], ["t", 74.5, 52], ["t", 137.3, 52]].map(button).join(""),
 };
 
 // A handheld's sides: one strip on each straight side and nine round each corner, given as the

@@ -380,8 +380,8 @@ test("a posed device's shadow falls down the page, whichever way the device is t
 });
 
 test("a tablet is an iPad, standing or lying: its screen, status bar, camera, buttons and live page", async () => {
-  const page = await open(`<device-frame device="tablet" style="--frame-width: 455px"><img src="/demo/screens/tablet-light.png" width="1668" height="2420" alt=""></device-frame>
-    <device-frame device="tablet" orientation="landscape" date="Fri 5 Dec" style="--frame-width: 643px"><img src="/demo/screens/tablet-landscape-light.png" width="2420" height="1668" alt=""></device-frame>
+  const page = await open(`<device-frame device="tablet" style="--frame-width: 462px"><img src="/demo/screens/tablet-light.png" width="1668" height="2420" alt=""></device-frame>
+    <device-frame device="tablet" orientation="landscape" date="Fri 5 Dec" style="--frame-width: 650px"><img src="/demo/screens/tablet-landscape-light.png" width="2420" height="1668" alt=""></device-frame>
     <device-frame device="tablet" src="/demo/app.html" style="--frame-width: 300px"></device-frame>
     <device-frame device="tablet" orientation="landscape" src="/demo/app.html" style="--frame-width: 400px"></device-frame>
     <device-frame device="tablet" tilt="left">${IMG}</device-frame>`, { viewport: { width: 1400, height: 2000 } });
@@ -399,8 +399,8 @@ test("a tablet is an iPad, standing or lying: its screen, status bar, camera, bu
   const [standing, lying, live, liveLying, tilted] = parts;
   const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 0.01, `${msg}: ${x} vs ${y}`);
   near(standing.screen, 834 / 1210, "an 834 × 1210 screen, standing"); near(lying.screen, 1210 / 834, "and 1210 × 834, lying");
-  // The device is the screen and the bezel: 910 points wide standing, 1286 lying, at half a pixel a point.
-  assert.ok(Math.abs(standing.device - 455) < 0.5 && Math.abs(lying.device - 643) < 0.5);
+  // The device is the screen and the bezel: 924 points wide standing, 1300 lying, at half a pixel a point.
+  assert.ok(Math.abs(standing.device - 462) < 0.5 && Math.abs(lying.device - 650) < 0.5);
   assert.equal(standing.island, false, "no Dynamic Island");
   assert.equal(standing.clock, "9:41Tue 9 Jan"); assert.equal(lying.clock, "9:41Fri 5 Dec");
   assert.equal(standing.signal, null, "a Wi-Fi iPad has no signal");

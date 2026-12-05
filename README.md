@@ -72,12 +72,13 @@ bar's colour when it uses `currentColor`; `time` sets the clock:
 
 ### An iPad
 
-`device="tablet"` is an 11-inch iPad Pro: a 834 × 1210 point screen with corners of 18, in a bezel
-of about 7 mm with the front camera on its long side. Its status bar has the clock and the date at
-the left (`time`, `date`) and Wi-Fi and the battery at the right; a Wi-Fi iPad shows no signal, and
-`slot="signal"` gives one. `orientation="landscape"` lays it on its side, turned a quarter to the
-left: 1210 × 834, the camera at the top, the top button on the left and the volume buttons on the
-top. Tilted, it is a solid like the phone, 5.3 mm deep, with its buttons on its sides.
+`device="tablet"` is an 11-inch iPad Pro: a 834 × 1210 point screen with corners of about 6 mm, in
+a bezel of 8.7 mm with the front camera on its long side, after Apple's dimensional drawing. Its
+status bar has the clock and the date at the left (`time`, `date`) and Wi-Fi and the battery at the
+right; a Wi-Fi iPad shows no signal, and `slot="signal"` gives one. `orientation="landscape"` lays
+it on its side, turned a quarter to the left: 1210 × 834, the camera at the top, the top button on
+the left and the volume buttons on the top. Tilted, it is a solid like the phone, 5.3 mm deep, with
+its buttons on its sides.
 
 ```html
 <device-frame device="tablet" orientation="landscape" date="Fri 5 Dec">

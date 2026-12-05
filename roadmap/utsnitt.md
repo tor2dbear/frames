@@ -1,5 +1,5 @@
 ---
-title: "A zoom: a detail of the screen, enlarged beside the device"
+title: "A detail: part of a screenshot, enlarged, without the device"
 status: next
 tags: [component]
 updated: 2026-12-05
@@ -7,34 +7,31 @@ order: 1
 ---
 
 ## Goal
-A landing page often wants to point at one thing on the screen – a button, a line of text, a
-number – that is too small to read in a whole-device mockup. A zoom shows that detail enlarged, in
-a round or rounded lens beside or in front of the device, so the picture tells both the whole and
-the part.
+A landing page often wants to show one thing on the screen – a button, a line of text, a number –
+that is too small to read in a whole-device mockup. A detail shows that part of the screenshot
+enlarged, on its own: a rounded rectangle, no device around it. It can sit next to a full mockup or
+stand alone.
 
 ## Research
-- **The content:** the same picture the frame shows, cut and scaled (`object-view-box`, or
-  `object-position` with a larger `object-fit` size). Screenshots are taken at twice the size, so a
-  2× zoom is still sharp; more than that needs a larger capture.
-- **Where it points:** in the screenshot's own coordinates – points on a phone (393 × 852), CSS
-  pixels in a window's viewport – so the zoom stays on its detail at any `--frame-width`.
-- **Markup, one option:**
+- **A device of its own:** `device="detail"` – no bezel, no status bar, a rounded rectangle with the
+  frame's shadow. It then gets the poses, `scroll` and the shadow model for free, and a showcase
+  page like the other devices.
+- **Which part:** `crop="x y w h"` in the picture file's own pixels, as an image editor or Figma
+  shows them, so it is read off the file, not worked out. The frame takes that shape and scales it
+  to `--frame-width`.
   ```html
-  <device-frame>
-    <img src="list.png" …>
-    <frame-zoom at="40 210" size="120" scale="2.5" place="right"></frame-zoom>
+  <device-frame device="detail" crop="40 420 700 260">
+    <picture>…the same list-light.png / list-dark.png…</picture>
   </device-frame>
   ```
-  A child element, so a frame can have several, and so it follows the frame's pose.
-- **In 3D:** on a tilted device the lens could float in front of the screen, lifted towards the
-  viewer, with a shadow of its own on the screen – the same depth model as the frame's sides.
-  Upright, it can sit beside the device with a thin line or a soft cone to its spot.
-- **A live page (`src`):** the iframe can't be copied. A second, scaled iframe would load the page
-  twice; leave live pages out of the first version.
-- **Accessibility:** the zoom is decorative next to the picture's alt text, unless it has a label
-  of its own.
+- **Sharpness:** screenshots are taken at twice the size, so a detail stays sharp up to its pixels'
+  own size; a larger detail needs a larger capture. The README should say so.
+- **Dark mode:** the same `<picture>` with a dark source; both captures have the same layout, so
+  one crop fits both.
+- **Live pages (`src`):** left out; a crop of a live page would load it a second time.
+- **Accessibility:** the picture's alt text should describe the detail, not the whole screen.
 
 ## Open questions
-- Round lens, rounded rectangle, or both (`shape=`)?
-- Beside the device with a line, or floating over the screen, or both?
-- Where is it needed first: Margin's landing page? Which detail?
+- The corner radius: fixed, scaled with the width, or `--frame-radius`?
+- A thin border, like the window's, or only the shadow?
+- Where is it needed first? Not known yet.

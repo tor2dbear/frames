@@ -3,6 +3,11 @@ on:
   push:
   pull_request:
 jobs:
+  # The shared part of the gate: .shared/ untouched, the changelog in step with package.json and
+  # the tags, and the agent notes kept out of what the Worker serves.
+  fleet:
+    uses: tor2dbear/shared/.github/workflows/fleet-checks.yml@v1
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -17,7 +22,7 @@ jobs:
   # repo secrets CLOUDFLARE_API_TOKEN (an "Edit Cloudflare Workers" token for the account and
   # the tor2dbear.com zone) and CLOUDFLARE_ACCOUNT_ID; without them it says so and skips.
   deploy:
-    needs: test
+    needs: [test, fleet]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: { group: deploy, cancel-in-progress: false }
@@ -44,36 +49,12 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy
 
-  # A merge that raises package.json's version gets its tag and GitHub release here, with the
-  # notes from CHANGELOG.md – after the deploy, so a release is always live, and only when the
-  # deploy ran. Nothing to do when the version already has one. As in tor2dbear/margin.
+  # A merge that raises package.json's version gets its tag and GitHub release, with the notes
+  # from CHANGELOG.md – after the deploy, so a release is always live, and only when the deploy
+  # ran. The shared workflow (tor2dbear/shared, .shared/rules/versioning.md) does the tagging.
   release:
     needs: deploy
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy.outputs.deployed == 'true'
-    runs-on: ubuntu-latest
-    concurrency: { group: release, cancel-in-progress: false }
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Tag and release a new version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          v=$(node -p "require('./package.json').version")
-          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v is already released"; exit 0; fi
-          node scripts/release-notes.mjs "$v" > "$RUNNER_TEMP/notes.md"
-          # The tag first, with git, on this run's own commit, then the release from it: as in
-          # Margin, where one API call for both was refused for this token.
-          if ! git ls-remote --exit-code --tags origin "refs/tags/v$v" >/dev/null; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "v$v" "$GITHUB_SHA" -m "v$v"
-            git push origin "refs/tags/v$v"
-          fi
-          gh release create "v$v" --verify-tag --title "v$v" --notes-file "$RUNNER_TEMP/notes.md"
+    uses: tor2dbear/shared/.github/workflows/release.yml@v1

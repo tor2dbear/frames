@@ -4,6 +4,8 @@ export default {
   serve: "demo",
   shots: [
     { name: "phone", url: "/app.html", device: "phone" },
+    { name: "tablet", url: "/app.html", device: "tablet" },
+    { name: "tablet-landscape", url: "/app.html", device: "tablet", orientation: "landscape" },
     { name: "window", url: "/app.html", device: "window", viewport: "1280x800" },
   ],
 };

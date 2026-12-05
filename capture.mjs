@@ -12,7 +12,8 @@
 //     shots: [{
 //       name: "list",                     // → list-light.png, list-dark.png
 //       url: "/app/#/all",
-//       device: "phone",                  // or "window"
+//       device: "phone",                  // or "tablet", "window"
+//       orientation: "landscape",         // tablet only: 834x1210 standing, 1210x834 lying
 //       viewport: "1280x800",             // window only; a phone is 393x852
 //       themes: ["light", "dark"],
 //       prepare: async (page, { theme }) => { … }   // set the page up before the picture
@@ -22,7 +23,8 @@
 // A phone shot is the page as it is on an iPhone with a Dynamic Island: 393 × 852 points with
 // the system's insets – which a desktop browser reports as 0 – put into the page's CSS, so the
 // content sits below the status bar and above the home indicator. The status bar itself is not
-// in the picture: <device-frame> draws it, in the visitor's theme.
+// in the picture: <device-frame> draws it, in the visitor's theme. A tablet shot is the same on an
+// 11-inch iPad Pro, with its smaller status bar and home indicator.
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFile, mkdir, stat } from "node:fs/promises";
@@ -30,6 +32,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const PHONE = { width: 393, height: 852, insets: { top: 59, right: 0, bottom: 34, left: 0 } };
+export const TABLET = { width: 834, height: 1210, insets: { top: 24, right: 0, bottom: 20, left: 0 } };
 export const WINDOW = { width: 1280, height: 800 };
 
 // env(safe-area-inset-*) as the device would answer it, in any stylesheet or inline style.
@@ -93,8 +96,12 @@ export async function capture(config, { cwd = process.cwd() } = {}) {
     browser = await chromium.launch();
     for (const shot of config.shots) {
       for (const theme of shot.themes || ["light", "dark"]) {
-        const phone = (shot.device || "phone") === "phone";
-        const [w, h] = phone ? [PHONE.width, PHONE.height] : (shot.viewport || `${WINDOW.width}x${WINDOW.height}`).split("x").map(Number);
+        const device = shot.device || "phone";
+        // A handheld: the page as on the device, with its insets.
+        const phone = device === "phone" || device === "tablet";
+        const hand = device === "tablet" ? TABLET : PHONE;
+        const lying = device === "tablet" && shot.orientation === "landscape";
+        const [w, h] = phone ? (lying ? [hand.height, hand.width] : [hand.width, hand.height]) : (shot.viewport || `${WINDOW.width}x${WINDOW.height}`).split("x").map(Number);
         const page = await browser.newPage({
           viewport: { width: w, height: h },
           deviceScaleFactor: config.scale || 2,
@@ -110,7 +117,7 @@ export async function capture(config, { cwd = process.cwd() } = {}) {
             // browser would keep the first address and resolve relative links against it.
             const res = await route.fetch({ maxRedirects: 0 });
             if (res.status() >= 300 && res.status() < 400) return route.fulfill({ response: res });
-            return route.fulfill({ response: res, body: withInsets(await res.text()) });
+            return route.fulfill({ response: res, body: withInsets(await res.text(), hand.insets) });
           });
         }
         await page.goto(new URL(shot.url, base || undefined).href);

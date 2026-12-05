@@ -40,17 +40,18 @@ header.top nav a[aria-current="page"] { color: var(--ink); text-decoration: unde
 /* A grid item is at least as wide as its widest line by default: a long line of code would widen the page. */
 .hero > *, .pair > *, .pairs > *, .devices > * { min-width: 0; }
 @media (min-width: 52rem) { .hero { grid-template-columns: 1fr auto; gap: 4rem; } }
-.hero > device-frame:not([device="window"], [device="detail"]) { --frame-width: min(19rem, 70vw); }
+.hero > device-frame:not([device="window"], [device="detail"], [device="tablet"]) { --frame-width: min(19rem, 70vw); }
 .hero > device-frame { justify-self: center; }
 
 /* The devices, one card each, on the front page. */
-.devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; margin-top: 2rem; }
+.devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; margin-top: 2rem; }
 .device { display: grid; grid-template-rows: 16rem auto; gap: 1.25rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--raised); text-decoration: none; }
 .device:hover { border-color: var(--ink-3); }
 .device .stage { display: grid; place-items: center; overflow: hidden; }
-.device .stage device-frame:not([device="window"], [device="detail"]) { --frame-width: 7.5rem; }
+.device .stage device-frame:not([device="window"], [device="detail"], [device="tablet"]) { --frame-width: 7.5rem; }
 .device .stage device-frame[device="window"] { --frame-width: min(100%, 22rem); }
 .device .stage device-frame[device="detail"] { --frame-width: min(100%, 17rem); }
+.device .stage device-frame[device="tablet"] { --frame-width: min(100%, 19rem); }
 .device h3 { margin: 0; }
 .device p { color: var(--ink-2); font-size: .95rem; margin-top: .25rem; }
 

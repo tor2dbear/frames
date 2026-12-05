@@ -8,6 +8,7 @@
 //
 //   <device-frame device="phone" src="/app/"></device-frame>     ← a live page
 //   <device-frame device="window" title="Margin"><img …></device-frame>
+//   <device-frame device="tablet" orientation="landscape"><img …></device-frame>
 //   <device-frame device="detail" crop="0 246 786 206"><img …></device-frame>  ← a part of a picture
 //
 // The frame draws everything that belongs to the device rather than to the page – the bezel,
@@ -16,18 +17,20 @@
 // frame's own width: give the element a width and the rest scales with it.
 //
 // Attributes
-//   device   "phone" (default), "window" or "detail": a part of a picture, enlarged, in a rounded
-//            rectangle with no device round it
+//   device   "phone" (default), "tablet", "window" or "detail": a part of a picture, enlarged, in
+//            a rounded rectangle with no device round it
+//   orientation  the tablet's: "portrait" (default, 834 × 1210 points) or "landscape" (1210 × 834)
 //   crop     the detail's part of the picture: "x y width height", in the picture file's own
 //            pixels, as an image editor shows them. The whole picture by default
 //   src      a page to show live in the frame, instead of the element's children
 //   viewport the live page's size in CSS pixels; phone 393x764 by default (the screen between
-//            the status bar and the home indicator), window 1280x800
-//   time     the status bar's clock (phone), "9:41" by default
+//            the status bar and the home indicator), tablet 834x1166 or 1210x790, window 1280x800
+//   time     the status bar's clock (phone, tablet), "9:41" by default
+//   date     the tablet's date beside its clock, "Tue 9 Jan" by default
 //   ink      the status bar's colour: "auto" (default: follows prefers-color-scheme), "black"
 //            or "white"
 //   title    the window's title; for a live page, also the iframe's accessible name
-//   finish   the phone's metal: "black" (default), "natural", "white", "desert", "purple" or "gold"
+//   finish   the phone's or the tablet's metal: "black" (default), "natural", "white", "desert", "purple" or "gold"
 //   glare    "off" leaves the glass without its faint reflection
 //   island   the Dynamic Island: an iPhone 18 Pro's by default, "wide" for the earlier, wider one
 //   tilt     a pose: "left", "right" or "back". It sets the --frame-tilt-*, --frame-rotate and
@@ -41,19 +44,21 @@
 //                           <svg slot="wifi" viewBox="…">…</svg>, drawn in currentColor
 //
 // Custom properties
-//   --frame-width        the element's width (phone 18rem, window 100%, detail up to 24rem)
+//   --frame-width        the element's width (phone 18rem, tablet up to 30rem or 42rem landscape,
+//                        window 100%, detail up to 24rem)
 //   --frame-radius       a detail's corners: they scale with its width by default
 //   --frame-shadow       an extra box-shadow behind a flat device, none by default; it fades as the
 //                        device is posed. The shadow itself is the cast one below
-//   --frame-screen       the screen behind a live page's status bar (phone), behind a detail
+//   --frame-screen       the screen behind a live page's status bar (phone, tablet), behind a detail
 //   --frame-rotate       turns the device in the page's plane, e.g. -6deg
 //   --frame-tilt-x       tips it about its horizontal axis: positive leans the top away
 //   --frame-tilt-y       turns it about its vertical axis: positive faces it to the right
 //   --frame-skew-x/-y    slants it, as skewX() and skewY() do
 //   --frame-perspective  how far away the eye is from a tilted device: 400cqw, four times the
 //                        frame's width, by default; none for no foreshortening at all
-//   --frame-depth        how deep a tilted phone is, its sides and buttons shown as it turns:
-//                        11.5cqw, an iPhone's, by default; 0 for none. A window or a detail has none
+//   --frame-depth        how deep a tilted phone or tablet is, its sides and buttons shown as it
+//                        turns: an iPhone's or an iPad's by default; 0 for none. A window or a
+//                        detail has none
 //   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
 //   --frame-lift         how far the device stands off the surface its shadow lies on: 0 by
 //                        default, standing on it. Higher, and the shadow drops and softens
@@ -65,13 +70,19 @@
 // and a live page inside is laid out and scaled exactly as it is when flat.
 
 const PHONE = { w: 393, h: 852, bezel: 12, radius: 55, top: 54, bottom: 34 };
+// An iPad Pro 11-inch: a 834 × 1210 point screen with corners of 18, in a bezel of about 7 mm.
+const TABLET = { w: 834, h: 1210, bezel: 38, radius: 18, top: 24, bottom: 20 };
 
 const css = `
 :host {
-  --u: calc(100cqw / ${PHONE.w + 2 * PHONE.bezel});
+  /* The handheld's geometry, in points: the screen (--sw × --sh, corners --sr), the bezel round it
+     (--bz, the metal rim included), the status bar (--top) and the home indicator's strip (--bottom).
+     An iPhone's here, an iPad's below. --u is one point at the frame's width. */
+  --sw: ${PHONE.w}; --sh: ${PHONE.h}; --bz: ${PHONE.bezel}; --sr: ${PHONE.radius}; --top: ${PHONE.top}; --home-w: 134;
+  --u: calc(100cqw / (var(--sw) + 2 * var(--bz)));
   --ink: #000;
   --frame-screen: #fff;
-  --radius: calc(${PHONE.radius + PHONE.bezel} * var(--u));
+  --radius: calc((var(--sr) + var(--bz)) * var(--u));
   /* An iPhone is 8.25 mm deep and 71.5 mm wide with its bezel: 11.5 % of the frame's width. A
      default rather than a value of --frame-depth itself, so that one set on a parent still applies. */
   --depth-default: 11.5cqw;
@@ -81,6 +92,13 @@ const css = `
   vertical-align: top;
   line-height: 0;
 }
+:host([device="tablet"]) {
+  --sw: ${TABLET.w}; --sh: ${TABLET.h}; --bz: ${TABLET.bezel}; --sr: ${TABLET.radius}; --top: ${TABLET.top}; --home-w: 300;
+  /* 5.3 mm deep, 177.5 mm wide: 3 % of the width; 2.1 % of the long side. */
+  --depth-default: 3cqw;
+  width: var(--frame-width, min(100%, 30rem));
+}
+:host([device="tablet"][orientation="landscape"]) { --sw: ${TABLET.h}; --sh: ${TABLET.w}; --depth-default: 2.1cqw; width: var(--frame-width, min(100%, 42rem)); }
 :host([device="window"]) { width: var(--frame-width, 100%); --radius: clamp(0.35rem, 0.9cqw, 0.6rem); }
 :host([device="detail"]) { width: var(--frame-width, min(100%, 24rem)); --radius: var(--frame-radius, clamp(0.4rem, 3.5cqw, 1.1rem)); }
 :host([ink="white"]) { --ink: #fff; }
@@ -100,6 +118,8 @@ const css = `
 :host([tilt="right"]) { --frame-tilt-y: 24deg; --frame-tilt-x: 6deg; --frame-rotate: -3deg; }
 :host([tilt="back"])  { --frame-tilt-x: 34deg; }
 .stage {
+  /* Until the device is measured: a handheld's height, from its geometry. */
+  --device-h-default: calc(100cqw * (var(--sh) + 2 * var(--bz)) / (var(--sw) + 2 * var(--bz)));
   position: relative;
   perspective: var(--frame-perspective, 400cqw);
   /* The tilts: the page's, plus what scrolling adds (see Scroll). */
@@ -113,7 +133,7 @@ const css = `
   --r: var(--frame-rotate, 0deg);
   --near-a: calc(sin(var(--r)) * sin(var(--tx)) - cos(var(--r)) * sin(var(--ty)) * cos(var(--tx)));
   --near-b: calc(cos(var(--r)) * sin(var(--tx)) + sin(var(--r)) * sin(var(--ty)) * cos(var(--tx)));
-  --near: calc(50cqw * max(var(--near-a), -1 * var(--near-a)) + var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw) / 2 * max(var(--near-b), -1 * var(--near-b)));
+  --near: calc(50cqw * max(var(--near-a), -1 * var(--near-a)) + var(--device-h, var(--device-h-default)) / 2 * max(var(--near-b), -1 * var(--near-b)));
   --pose:
     translateZ(calc(var(--near) * -1))
     rotateX(var(--tx)) rotateY(var(--ty))
@@ -146,7 +166,7 @@ const css = `
    scroll's turn too. Nothing of the device goes through the blur. */
 .stage {
   --W: 100cqw;
-  --H: var(--device-h, ${(PHONE.h + 2 * PHONE.bezel) / (PHONE.w + 2 * PHONE.bezel) * 100}cqw);
+  --H: var(--device-h, var(--device-h-default));
   --lift: var(--frame-lift, 0rem);
   /* The base: the lowest point of the device, turned in the page by r and tipped by x, below the
      centre. (Perspective moves it by a few per cent, which the blur hides.) */
@@ -240,13 +260,16 @@ const css = `
 }
 
 /* A flat phone shows its buttons from the front, standing out past its edge. */
+/* Each button on a side (l, r or t, the top), at --at points along it, --len long. */
 .btn {
   position: absolute;
   width: calc(3 * var(--u));
   border-radius: calc(1.5 * var(--u));
 }
+.btn.l, .btn.r { top: calc(var(--at) * var(--u)); height: calc(var(--len) * var(--u)); }
 .btn.l { left: calc(-2.2 * var(--u)); background: linear-gradient(90deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
 .btn.r { right: calc(-2.2 * var(--u)); background: linear-gradient(270deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
+.btn.t { top: calc(-2.2 * var(--u)); left: calc(var(--at) * var(--u)); width: calc(var(--len) * var(--u)); height: calc(3 * var(--u)); background: linear-gradient(180deg, var(--metal-lo), var(--metal-hi) 45%, var(--metal) 75%); }
 .keys.front { position: absolute; inset: 0; pointer-events: none; transform: var(--pose); opacity: calc(1 - var(--posed)); }
 .keys.front .btn { box-shadow: 0 0 calc(0.6 * var(--u)) rgb(0 0 0 / .3); }
 /* A tilted phone has them on its sides: each a rounded key in the side's own plane, most of its depth wide – turned a quarter
@@ -269,8 +292,18 @@ const css = `
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+.keys.side3d .k.l, .keys.side3d .k.r { top: calc(var(--at) * var(--u)); height: calc(var(--len) * var(--u)); }
 .keys.side3d .k.l { left: calc(-0.8 * var(--u) - var(--kw) / 2); transform: translateZ(calc(var(--depth) * -.5)) rotateY(-90deg); }
 .keys.side3d .k.r { right: calc(-0.8 * var(--u) - var(--kw) / 2); transform: translateZ(calc(var(--depth) * -.5)) rotateY(90deg); }
+/* On the top side, the same key turned a quarter the other way, about its long axis, lying along it. */
+.keys.side3d .k.t {
+  top: calc(-0.8 * var(--u) - var(--kw) / 2);
+  left: calc(var(--at) * var(--u));
+  width: calc(var(--len) * var(--u));
+  height: var(--kw);
+  background: linear-gradient(180deg, var(--metal-lo), var(--metal) 30%, color-mix(in srgb, var(--metal) 75%, var(--metal-hi)) 55%, var(--metal) 80%, var(--metal-lo));
+  transform: translateZ(calc(var(--depth) * -.5)) rotateX(90deg);
+}
 
 /* ——— Scroll ———
    scroll="rise": tipped back as it comes up the page, upright once it reaches the middle.
@@ -311,19 +344,28 @@ const css = `
 }
 /* The black border round the glass, with the glass's own faint edge on its inside. */
 .bezel {
-  padding: calc(${PHONE.bezel - 2.2} * var(--u));
-  border-radius: calc(${PHONE.radius + PHONE.bezel - 2.2} * var(--u));
+  position: relative;
+  padding: calc((var(--bz) - 2.2) * var(--u));
+  border-radius: calc((var(--sr) + var(--bz) - 2.2) * var(--u));
   background: #050506;
   box-shadow: inset 0 0 0 calc(0.6 * var(--u)) #1d1d20;
 }
-.action { top: calc(118 * var(--u)); height: calc(32 * var(--u)); }
-.up     { top: calc(172 * var(--u)); height: calc(62 * var(--u)); }
-.down   { top: calc(246 * var(--u)); height: calc(62 * var(--u)); }
-.power  { top: calc(206 * var(--u)); height: calc(98 * var(--u)); }
+/* The tablet's front camera, in the bezel on its long side: at the top when it lies landscape. */
+.cam {
+  position: absolute;
+  top: calc(50% - 2.5 * var(--u));
+  right: calc(((var(--bz) - 2.2) / 2 - 2.5) * var(--u));
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #2f3a6e, #10121f 45%, #000 70%);
+  box-shadow: 0 0 0 calc(0.8 * var(--u)) #111114;
+}
+:host([orientation="landscape"]) .cam { top: calc(((var(--bz) - 2.2) / 2 - 2.5) * var(--u)); right: auto; left: calc(50% - 2.5 * var(--u)); }
 .screen {
   position: relative;
-  aspect-ratio: ${PHONE.w} / ${PHONE.h};
-  border-radius: calc(${PHONE.radius} * var(--u));
+  aspect-ratio: var(--sw) / var(--sh);
+  border-radius: calc(var(--sr) * var(--u));
   overflow: hidden;
   background: var(--frame-screen);
   /* Clips a child that does not know it is rounded – a video, an iframe – in Safari too. */
@@ -339,7 +381,7 @@ const css = `
 .status {
   position: absolute;
   inset: 0 0 auto;
-  height: calc(${PHONE.top} * var(--u));
+  height: calc(var(--top) * var(--u));
   color: var(--ink);
   pointer-events: none;
   z-index: 2;
@@ -401,9 +443,9 @@ const css = `
   position: absolute;
   left: 50%;
   bottom: calc(8 * var(--u));
-  width: calc(134 * var(--u));
+  width: calc(var(--home-w) * var(--u));
   height: calc(5 * var(--u));
-  margin-left: calc(-67 * var(--u));
+  margin-left: calc(var(--home-w) / -2 * var(--u));
   border-radius: calc(2.5 * var(--u));
   background: var(--ink);
   z-index: 2;
@@ -413,10 +455,20 @@ const css = `
 .phone .live {
   position: absolute;
   left: 0;
-  top: calc(${PHONE.top} * var(--u));
+  top: calc(var(--top) * var(--u));
   border: 0;
   transform-origin: 0 0;
 }
+/* The tablet's status bar: the clock and the date at the left, the icons at the right, both centred
+   on the bar; a Wi-Fi iPad shows no signal. */
+.clock { position: absolute; left: calc(22 * var(--u)); top: calc((var(--top) / 2 - 6.5) * var(--u)); display: flex; gap: calc(6 * var(--u));
+  font: 600 calc(13 * var(--u)) / 1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.01em; }
+.clock .time { position: static; width: auto; font: inherit; letter-spacing: inherit; }
+.clock .date { font-weight: 500; }
+:host([device="tablet"]) .icons { left: auto; right: calc(22 * var(--u)); width: calc(73.9 * var(--u)); top: calc((var(--top) / 2 - 5.5) * var(--u)); height: calc(11 * var(--u)); }
+:host([device="tablet"]) .icons .signal  { left: 0; }
+:host([device="tablet"]) .icons .wifi    { left: calc(23.6 * var(--u)); }
+:host([device="tablet"]) .icons .battery { left: calc(46.6 * var(--u)); }
 
 /* ——— Window ——— */
 .window {
@@ -477,20 +529,30 @@ const css = `
 
 // iOS's own shapes: four bars, a fan of three wedges, a battery with its cap. Each is the fallback
 // of a slot, so a page can put its own icon in its place.
-const ICONS = `<span class="icons" aria-hidden="true">
-  <span class="signal"><slot name="signal"><svg viewBox="0 0 17.6 12"><rect x="0" y="7.5" width="3.2" height="4.5" rx="1"/><rect x="4.8" y="5" width="3.2" height="7" rx="1"/><rect x="9.6" y="2.5" width="3.2" height="9.5" rx="1"/><rect x="14.4" y="0" width="3.2" height="12" rx="1"/></svg></slot></span>
+// A Wi-Fi tablet has no signal: its slot is empty unless a page fills it.
+const SIGNAL = `<svg viewBox="0 0 17.6 12"><rect x="0" y="7.5" width="3.2" height="4.5" rx="1"/><rect x="4.8" y="5" width="3.2" height="7" rx="1"/><rect x="9.6" y="2.5" width="3.2" height="9.5" rx="1"/><rect x="14.4" y="0" width="3.2" height="12" rx="1"/></svg>`;
+const ICONS = (signal = SIGNAL) => `<span class="icons" aria-hidden="true">
+  <span class="signal"><slot name="signal">${signal}</slot></span>
   <span class="wifi"><slot name="wifi"><svg viewBox="0 0 17 12"><path stroke="currentColor" stroke-width=".4" stroke-linejoin="round" d="M8.5 11.6L5.95 9.05A3.6 3.6 0 0 1 11.05 9.05ZM4.82 7.92L3.13 6.23A7.6 7.6 0 0 1 13.87 6.23L12.18 7.92A5.2 5.2 0 0 0 4.82 7.92ZM1.99 5.09L0.44 3.54A11.4 11.4 0 0 1 16.56 3.54L15.01 5.09A9.2 9.2 0 0 0 1.99 5.09Z"/></svg></slot></span>
   <span class="battery"><slot name="battery"><svg viewBox="0 0 27.3 12"><rect x=".5" y=".5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".35"/><rect x="2.5" y="2.5" width="20" height="7" rx="1.8"/><path d="M26 4v4c.8-.3 1.3-1.1 1.3-2S26.8 4.3 26 4Z" opacity=".4"/></svg></slot></span>
 </span>`;
 
-// The action button and the volume buttons on the left, the side button on the right.
-const BUTTONS = `<i class="btn l action"></i><i class="btn l up"></i><i class="btn l down"></i><i class="btn r power"></i>`;
+// The buttons: the side (l, r or t, the top), where along it and how long, in points.
+// The phone: the action button and the volume buttons on the left, the side button on the right.
+// The tablet: the top button on its top, near the right; the volume buttons on the right, near the
+// top. Lying landscape, turned a quarter to the left, they come to its left side and its top.
+const button = ([side, at, len]) => `<i class="btn ${side}" style="--at:${at};--len:${len}"></i>`;
+const BUTTONS = {
+  phone: [["l", 118, 32], ["l", 172, 62], ["l", 246, 62], ["r", 206, 98]].map(button).join(""),
+  portrait: [["t", 740, 60], ["r", 110, 55], ["r", 175, 55]].map(button).join(""),
+  landscape: [["l", 110, 60], ["t", 110, 55], ["t", 175, 55]].map(button).join(""),
+};
 
-// The phone's sides: one strip on each straight side and nine round each corner, given as the
-// centre of the facet (x, y), its length and the way it faces (0 to the right, 90 down), in the
-// frame's units, 417 × 876 with corners of 67.
-const SIDES = (() => {
-  const W = PHONE.w + 2 * PHONE.bezel, H = PHONE.h + 2 * PHONE.bezel, R = PHONE.radius + PHONE.bezel, N = 9, step = 90 / N;
+// A handheld's sides: one strip on each straight side and nine round each corner, given as the
+// centre of the facet (x, y), its length and the way it faces (0 to the right, 90 down), in points:
+// for the phone, 417 × 876 with corners of 67.
+const sides = ({ w, h, bezel, radius }) => {
+  const W = w + 2 * bezel, H = h + 2 * bezel, R = radius + bezel, N = 9, step = 90 / N;
   const strip = (x, y, len, a) => `<i style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--len:${len.toFixed(2)};--a:${a}deg"></i>`;
   const out = [strip(W / 2, 0, W - 2 * R + 2, -90), strip(W, H / 2, H - 2 * R + 2, 0), strip(W / 2, H, W - 2 * R + 2, 90), strip(0, H / 2, H - 2 * R + 2, 180)];
   const corners = [[W - R, R, -90], [W - R, H - R, 0], [R, H - R, 90], [R, R, 180]]; // centre, and the angle the corner starts at
@@ -501,7 +563,12 @@ const SIDES = (() => {
       out.push(strip(cx + mid * Math.cos(r), cy + mid * Math.sin(r), chord + 1.5, a));
     }
   return out.join("");
-})();
+};
+const SIDES = {
+  phone: sides(PHONE),
+  portrait: sides(TABLET),
+  landscape: sides({ ...TABLET, w: TABLET.h, h: TABLET.w }),
+};
 
 // <picture> is slotted as a whole, and ::slotted cannot reach the <img> inside it, so that one
 // rule lives in the document. Added once, whichever frame is defined first.
@@ -519,7 +586,7 @@ try {
 } catch {} // already registered, by another copy of this file
 
 export class DeviceFrame extends HTMLElement {
-  static observedAttributes = ["device", "src", "viewport", "time", "title", "crop"];
+  static observedAttributes = ["device", "orientation", "src", "viewport", "time", "date", "title", "crop"];
 
   constructor() {
     super();
@@ -550,6 +617,8 @@ export class DeviceFrame extends HTMLElement {
     const root = this.shadowRoot;
     if (name === "time" && root.querySelector(".time")) {
       root.querySelector(".time").textContent = after || "9:41";
+    } else if (name === "date" && root.querySelector(".date")) {
+      root.querySelector(".date").textContent = after || "Tue 9 Jan";
     } else if (name === "title" && root.firstChild) {
       const bar = root.querySelector(".bar > span:last-child");
       if (bar) bar.textContent = after || "";
@@ -564,28 +633,40 @@ export class DeviceFrame extends HTMLElement {
 
   get device() {
     const d = this.getAttribute("device");
-    return d === "window" || d === "detail" ? d : "phone";
+    return d === "window" || d === "detail" || d === "tablet" ? d : "phone";
+  }
+
+  // The tablet's way up; the phone stands.
+  get orientation() {
+    return this.getAttribute("orientation") === "landscape" ? "landscape" : "portrait";
   }
 
   render() {
     // A detail is a part of a picture: no live page.
     const src = this.device === "detail" ? null : this.getAttribute("src");
     const title = this.getAttribute("title") || "";
-    const vp = size(this.getAttribute("viewport"), this.device === "phone" ? { w: PHONE.w, h: PHONE.h - PHONE.top - PHONE.bottom } : { w: 1280, h: 800 });
+    const tablet = this.device === "tablet", handheld = this.device === "phone" || tablet;
+    const geo = tablet ? (this.orientation === "landscape" ? { ...TABLET, w: TABLET.h, h: TABLET.w } : TABLET) : PHONE;
+    const vp = size(this.getAttribute("viewport"), handheld ? { w: geo.w, h: geo.h - geo.top - geo.bottom } : { w: 1280, h: 800 });
+    const kind = tablet ? this.orientation : "phone";
+    const time = escape(this.getAttribute("time") || "9:41");
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
     this.shadowRoot.innerHTML =
       `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i class="reach"></i><i class="contact"></i><b class="behind"></b></div>` +
-      (this.device === "phone"
-        ? `<div class="body" aria-hidden="true">${SIDES}</div>
-           <div class="keys side3d" aria-hidden="true">${BUTTONS.replaceAll('class="btn', 'class="k')}</div>
-           <div class="keys front" aria-hidden="true">${BUTTONS}</div>`
+      (handheld
+        ? `<div class="body" aria-hidden="true">${SIDES[kind]}</div>
+           <div class="keys side3d" aria-hidden="true">${BUTTONS[kind].replaceAll('class="btn', 'class="k')}</div>
+           <div class="keys front" aria-hidden="true">${BUTTONS[kind]}</div>`
         : "") +
-      (this.device === "phone"
+      (handheld
         ? `<div class="phone" part="device">
-                        <div class="bezel">
+            <div class="bezel">
+              ${tablet ? `<i class="cam" aria-hidden="true"></i>` : ""}
               <div class="screen" part="screen">
                 ${live}
-                <div class="status" aria-hidden="true"><span class="time">${escape(this.getAttribute("time") || "9:41")}</span><span class="island"></span>${ICONS}</div>
+                <div class="status" aria-hidden="true">${tablet
+                  ? `<span class="clock"><span class="time">${time}</span><span class="date">${escape(this.getAttribute("date") || "Tue 9 Jan")}</span></span>${ICONS("")}`
+                  : `<span class="time">${time}</span><span class="island"></span>${ICONS()}`}</div>
                 <div class="home" aria-hidden="true"></div>
               </div>
             </div>

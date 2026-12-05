@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to frames. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html); `package.json`'s `version` is the
+single source of truth. A merge to `main` that raises it is tagged and released by CI, with the
+notes from this file.
+
+## [Unreleased]
+
+## [0.2.0] — 2026-12-05
+
+Tilted mockups: a frame can turn, tilt and slant, and still look like one object (#4).
+
+### Added
+- **Poses**: `tilt="left|right|back"`, and `--frame-rotate`, `--frame-tilt-x`/`-y`, `--frame-skew-x`/`-y` and `--frame-perspective`. Only the device moves: the element keeps its box, and a tilt never grows larger than it.
+- **Depth**: a tilted phone is a solid, its sides and buttons built in 3D and lit by the way they face (`--frame-depth`). A window has none.
+- **Scroll**: `scroll="rise"` and `scroll="turn"` move the pose as the page scrolls (`--frame-scroll-angle`), on a CSS scroll timeline. Still under reduced motion.
+- **A shadow at the base**: wider as the device tips back, behind it as it turns. `--frame-light`, `--frame-lift` and `--frame-shadow-color` set it.
+- **Status bar icons a page can replace**: `<svg slot="wifi">`, `signal` and `battery`.
+- `island="wide"` for the earlier, wider Dynamic Island.
+- A slider playground, `demo/tilt.html`.
+
+### Changed
+- The Dynamic Island is an iPhone 18 Pro's by default, 92 × 35 points.
+- The default shadow is drawn at the device's base. `--frame-shadow` still adds a box-shadow behind a flat device, and is `none` by default.
+- A window's title bar follows the window's width, so it does not crowd a narrow window.
+
+### Fixed
+- A live page is scaled to the screen correctly when the frame, or a parent of it, is transformed.
+
+## [0.1.0] — 2026-12-02
+
+The first version: a phone and a window as one web component, `<device-frame>`, and
+`frames-capture` for the pictures, with a showcase at frames.tor2dbear.com.
+
+[Unreleased]: https://github.com/tor2dbear/frames/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/tor2dbear/frames/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/tor2dbear/frames/releases/tag/v0.1.0

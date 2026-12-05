@@ -192,6 +192,12 @@ transform, the shadow falling down the page), and the capture's sizes and insets
 Plans live as pucks in [`roadmap/`](roadmap/) and show up on the board at
 [roadmap.tor2dbear.com](https://roadmap.tor2dbear.com).
 
+## Releases
+
+`package.json`'s `version` is the version. A merge to `main` that raises it is tagged and released
+by CI after the deploy, with that version's notes from [`CHANGELOG.md`](CHANGELOG.md); add them
+under a new `## [X.Y.Z]` heading in the same pull request.
+
 ## The showcase
 
 `index.html` at the repo root, deployed to frames.tor2dbear.com by `.github/workflows/test.yml`

@@ -4,7 +4,7 @@
 > [`.shared/`](.shared/AGENTS.md). Read `.shared/AGENTS.md` first; this file adds what is
 > particular to frames, and `## Local deviations` at the end says where it differs.
 
-A phone, a window and a detail as one web component, `<device-frame>` (`frames.js`), and
+A phone, a tablet, a window and a detail as one web component, `<device-frame>` (`frames.js`), and
 `frames-capture` (`capture.mjs`) for the pictures. Read [`README.md`](README.md) first — it is
 the full description of the component, the capture and the showcase. The plan lives as pucks in
 [`roadmap/`](roadmap/).
@@ -26,8 +26,8 @@ extend a test for every visible change.
 
 The shared rule (`.shared/rules/versioning.md`) applies, with the shared `release` workflow
 called from `.github/workflows/test.yml` after the deploy. A release PR also bumps the version
-where the showcase names it: the footer of every page (`index.html`, `phone/`, `window/`,
-`detail/`, `demo/tilt.html`) and the CDN example in `README.md` and the front page.
+where the showcase names it: the footer of every page (`index.html`, `phone/`, `tablet/`,
+`window/`, `detail/`, `demo/tilt.html`) and the CDN example in `README.md` and the front page.
 
 ## The showcase
 

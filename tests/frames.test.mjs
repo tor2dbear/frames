@@ -184,7 +184,7 @@ test("a title cannot write markup into the frame", async () => {
 });
 
 // The showcase's pages, at frames.tor2dbear.com.
-const PAGES = ["/", "/phone/", "/window/", "/detail/", "/demo/tilt.html"];
+const PAGES = ["/", "/phone/", "/tablet/", "/window/", "/detail/", "/demo/tilt.html"];
 
 test("the showcase: on every page, every frame draws, its pictures load, and nothing is fetched from elsewhere", async () => {
   for (const path of PAGES) {
@@ -379,6 +379,44 @@ test("a posed device's shadow falls down the page, whichever way the device is t
   await page.close();
 });
 
+test("a tablet is an iPad, standing or lying: its screen, status bar, camera, buttons and live page", async () => {
+  const page = await open(`<device-frame device="tablet" style="--frame-width: 462px"><img src="/demo/screens/tablet-light.png" width="1668" height="2420" alt=""></device-frame>
+    <device-frame device="tablet" orientation="landscape" date="Fri 5 Dec" style="--frame-width: 650px"><img src="/demo/screens/tablet-landscape-light.png" width="2420" height="1668" alt=""></device-frame>
+    <device-frame device="tablet" src="/demo/app.html" style="--frame-width: 300px"></device-frame>
+    <device-frame device="tablet" orientation="landscape" src="/demo/app.html" style="--frame-width: 400px"></device-frame>
+    <device-frame device="tablet" tilt="left">${IMG}</device-frame>`, { viewport: { width: 1400, height: 2000 } });
+  const parts = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+    const r = f.shadowRoot, box = (q) => r.querySelector(q)?.getBoundingClientRect();
+    const screen = box(".screen"), device = box("[part=device]");
+    return {
+      screen: screen.width / screen.height, device: device.width, island: !!r.querySelector(".island"), cam: box(".cam"),
+      clock: r.querySelector(".clock")?.textContent, signal: r.querySelector(".signal svg"),
+      top: r.querySelectorAll(".keys.front .btn.t").length, left: r.querySelectorAll(".keys.front .btn.l").length, right: r.querySelectorAll(".keys.front .btn.r").length,
+      iframe: r.querySelector("iframe") && [r.querySelector("iframe").width, r.querySelector("iframe").height], sides: r.querySelectorAll(".body i").length,
+      screenBox: [screen.left, screen.top, screen.right, screen.bottom],
+    };
+  }));
+  const [standing, lying, live, liveLying, tilted] = parts;
+  const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 0.01, `${msg}: ${x} vs ${y}`);
+  near(standing.screen, 834 / 1210, "an 834 × 1210 screen, standing"); near(lying.screen, 1210 / 834, "and 1210 × 834, lying");
+  // The device is the screen and the bezel: 924 points wide standing, 1300 lying, at half a pixel a point.
+  assert.ok(Math.abs(standing.device - 462) < 0.5 && Math.abs(lying.device - 650) < 0.5);
+  assert.equal(standing.island, false, "no Dynamic Island");
+  assert.equal(standing.clock, "9:41Tue 9 Jan"); assert.equal(lying.clock, "9:41Fri 5 Dec");
+  assert.equal(standing.signal, null, "a Wi-Fi iPad has no signal");
+  // The camera in the bezel: on the right standing, at the top lying.
+  assert.ok(standing.cam.left > standing.screenBox[2] && Math.abs((standing.cam.top + standing.cam.bottom) / 2 - (standing.screenBox[1] + standing.screenBox[3]) / 2) < 1, "camera at the right, halfway");
+  assert.ok(lying.cam.bottom < lying.screenBox[1] && Math.abs((lying.cam.left + lying.cam.right) / 2 - (lying.screenBox[0] + lying.screenBox[2]) / 2) < 1, "camera at the top, halfway");
+  assert.deepEqual([standing.top, standing.left, standing.right], [1, 0, 2], "top button on top, volume on the right");
+  assert.deepEqual([lying.top, lying.left, lying.right], [2, 1, 0], "turned a quarter to the left");
+  assert.deepEqual(live.iframe, ["834", "1166"]); assert.deepEqual(liveLying.iframe, ["1210", "790"]);
+  assert.equal(tilted.sides, 40, "a tilted iPad is a solid");
+  // The date changes in place.
+  await page.evaluate(() => document.querySelectorAll("device-frame")[1].setAttribute("date", "Sat 6 Dec"));
+  assert.equal(await page.evaluate(() => document.querySelectorAll("device-frame")[1].shadowRoot.querySelector(".date").textContent), "Sat 6 Dec");
+  await page.close();
+});
+
 test("a detail shows its crop of the picture, scaled to its width, and nothing else", async () => {
   // A 786 × 1704 picture; the crop is 393 × 103 from (100, 246): half its width, at 300px wide.
   const page = await open(`<device-frame device="detail" crop="100 246 393 103" style="--frame-width: 300px">
@@ -434,6 +472,13 @@ test("the playground: its sliders pose the device chosen, and write the markup t
   assert.match(code3, /^<device-frame device="detail" crop="[\d ]+" style="[^"]*--frame-rotate: 12deg/);
   assert.match(transform3, /^matrix3d/);
   assert.equal(depthOff3, true, "a detail has no depth to set");
+  await page.locator('input[value="tablet"]').check();
+  const [code4, , device4, , depthOff4] = await read();
+  assert.equal(device4, "tablet", "the iPad, alone");
+  assert.match(code4, /^<device-frame device="tablet" orientation="landscape" style="[^"]*--frame-rotate: 12deg/);
+  assert.equal(depthOff4, false, "an iPad has depth");
+  assert.equal(await page.locator('input[name="--frame-depth"]').inputValue(), "2.1", "an iPad's own");
+  assert.doesNotMatch(code4, /--frame-depth/, "its own depth is not written out");
   await page.close();
 });
 

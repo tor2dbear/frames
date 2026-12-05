@@ -15,6 +15,7 @@
   <a class="brand" href="./">frames</a>
   <nav aria-label="Pages">
     <a href="phone/">iPhone</a>
+    <a href="tablet/">iPad</a>
     <a href="window/">Window</a>
     <a href="detail/">Detail</a>
     <a href="demo/tilt.html">Playground</a>
@@ -54,6 +55,15 @@
           <p>Six finishes, the Dynamic Island, a status bar with your own clock and icons, and a live page that scrolls.</p>
         </div>
       </a>
+      <a class="device" href="tablet/">
+        <div class="stage">
+          <device-frame device="tablet" orientation="landscape" tilt="left"><picture><source srcset="demo/screens/tablet-landscape-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/tablet-landscape-light.png" width="2420" height="1668" alt="" loading="lazy"></picture></device-frame>
+        </div>
+        <div>
+          <h3>iPad</h3>
+          <p>An 11-inch iPad Pro, standing or lying, with the date in its status bar and the camera in its bezel.</p>
+        </div>
+      </a>
       <a class="device" href="window/">
         <div class="stage">
           <device-frame device="window" title="Tides" style="--frame-tilt-y: 16deg; --frame-tilt-x: 6deg"><picture><source srcset="demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/window-light.png" width="2560" height="1600" alt="" loading="lazy"></picture></device-frame>
@@ -73,7 +83,7 @@
         </div>
       </a>
     </div>
-    <p class="note">More devices – a tablet, a browser window with an address bar – are <a href="https://github.com/tor2dbear/frames/blob/main/roadmap/fler-enheter.md">on the roadmap</a>.</p>
+    <p class="note">More devices – a browser window with an address bar – are <a href="https://github.com/tor2dbear/frames/blob/main/roadmap/fler-enheter.md">on the roadmap</a>.</p>
   </section>
 
   <section id="tilted">
@@ -137,9 +147,9 @@
 
   <section id="attributes">
     <h2>Attributes for every device</h2>
-    <p>The <a href="phone/#attributes">iPhone</a>, the <a href="window/#attributes">window</a> and the <a href="detail/#attributes">detail</a> have a few more of their own.</p>
+    <p>The <a href="phone/#attributes">iPhone</a>, the <a href="tablet/#attributes">iPad</a>, the <a href="window/#attributes">window</a> and the <a href="detail/#attributes">detail</a> have a few more of their own.</p>
     <table>
-      <tr><th><code>device</code></th><td><code>phone</code> (default), <code>window</code> or <code>detail</code></td></tr>
+      <tr><th><code>device</code></th><td><code>phone</code> (default), <code>tablet</code>, <code>window</code> or <code>detail</code></td></tr>
       <tr><th><code>src</code></th><td>a page to show live, instead of the element's children</td></tr>
       <tr><th><code>viewport</code></th><td>the live page's size in CSS pixels</td></tr>
       <tr><th><code>tilt</code></th><td>a pose: <code>left</code>, <code>right</code> or <code>back</code></td></tr>

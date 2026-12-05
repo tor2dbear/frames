@@ -8,6 +8,12 @@ notes from this file.
 
 ## [Unreleased]
 
+### Added
+- `device="tablet"`: an 11-inch iPad Pro, `orientation="portrait"` or `"landscape"`, with its camera in
+  the bezel, the date in its status bar (`date`), and depth and buttons when tilted.
+- `frames-capture` takes tablet shots: `device: "tablet"`, with `orientation`, and an iPad's insets.
+- The showcase has an iPad page, `/tablet/`, and the playground an iPad.
+
 ## [0.3.0] — 2026-12-05
 
 A detail: a part of a screenshot, enlarged, with no device round it (#8); and a showcase page per

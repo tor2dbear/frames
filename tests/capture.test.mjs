@@ -83,3 +83,28 @@ test("a phone shot is 393 × 852 at its scale, with the insets in the page; a wi
   assert.deepEqual(size(files[1]), [1600, 1000]);
   assert.equal(top, "71px", "59 for the status bar, plus the page's own 12");
 });
+
+test("a tablet shot is 834 × 1210 standing and 1210 × 834 lying, with an iPad's insets", async () => {
+  const out = mkdtempSync(join(tmpdir(), "frames-"));
+  const tops = [];
+  const prepare = async (page) => tops.push(await page.evaluate(() => getComputedStyle(document.querySelector("header")).paddingTop));
+  const files = await capture(
+    {
+      out,
+      serve: "demo",
+      scale: 2,
+      shots: [
+        { name: "t", url: "/app.html", device: "tablet", themes: ["light"], prepare },
+        { name: "l", url: "/app.html", device: "tablet", orientation: "landscape", themes: ["light"], prepare },
+      ],
+    },
+    { cwd: root },
+  );
+  const size = (f) => {
+    const png = readFileSync(f);
+    return [png.readUInt32BE(16), png.readUInt32BE(20)];
+  };
+  assert.deepEqual(size(files[0]), [1668, 2420]);
+  assert.deepEqual(size(files[1]), [2420, 1668]);
+  assert.deepEqual(tops, ["36px", "36px"], "24 for the status bar, plus the page's own 12");
+});

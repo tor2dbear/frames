@@ -1,6 +1,6 @@
 # frames
 
-A phone, a window and a detail, as one web component. The frame draws everything that belongs to the
+A phone, a tablet, a window and a detail, as one web component. The frame draws everything that belongs to the
 device – the bezel, the status bar, the Dynamic Island, the home indicator, a window's title bar –
 so a screenshot holds the page and nothing else, and one picture fits any frame.
 
@@ -20,6 +20,10 @@ so a screenshot holds the page and nothing else, and one picture fits any frame.
   <img src="desktop.png" width="2560" height="1600" alt="…">
 </device-frame>
 
+<device-frame device="tablet" orientation="landscape">
+  <img src="tablet.png" width="2420" height="1668" alt="…">
+</device-frame>
+
 <device-frame device="detail" crop="0 246 786 206">
   <img src="list-light.png" width="786" height="1704" alt="…">
 </device-frame>
@@ -31,14 +35,16 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 
 | Attribute  | |
 | --- | --- |
-| `device`   | `phone` (default), `window` or `detail` (see [A detail](#a-detail)) |
+| `device`   | `phone` (default), `tablet` (see [An iPad](#an-ipad)), `window` or `detail` (see [A detail](#a-detail)) |
+| `orientation` | the tablet's: `portrait` (default) or `landscape` |
 | `crop`     | a detail's part of the picture: `x y width height`, in the file's pixels |
 | `src`      | a page to show live, instead of the element's children |
-| `viewport` | the live page's size in CSS pixels. A phone's is `393x764`, the screen between the status bar and the home indicator; a window's `1280x800` |
+| `viewport` | the live page's size in CSS pixels. A phone's is `393x764`, the screen between the status bar and the home indicator; a tablet's `834x1166`, or `1210x790` lying; a window's `1280x800` |
 | `time`     | the status bar's clock, `9:41` by default |
 | `ink`      | the status bar's colour: `auto` follows `prefers-color-scheme`, or `black`, `white` |
 | `title`    | the window's title; for a live page, also the iframe's accessible name |
-| `finish`   | the phone's metal: `black` (default), `natural`, `white`, `desert`, `purple` or `gold` |
+| `date`     | the tablet's date beside its clock, `Tue 9 Jan` by default |
+| `finish`   | the phone's or the tablet's metal: `black` (default), `natural`, `white`, `desert`, `purple` or `gold` |
 | `glare`    | `off` leaves the glass without its faint reflection |
 | `island`   | the Dynamic Island: an iPhone 18 Pro's by default (92 × 35 points), `wide` for the earlier one (125 × 37) |
 | `tilt`     | a pose: `left`, `right` or `back` (see [Tilted](#tilted)) |
@@ -46,7 +52,7 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 
 | Custom property | |
 | --- | --- |
-| `--frame-width`  | the frame's width: `18rem` for a phone, `100%` for a window, `min(100%, 24rem)` for a detail. Everything else scales with it |
+| `--frame-width`  | the frame's width: `18rem` for a phone, `min(100%, 30rem)` for a tablet (`42rem` lying), `100%` for a window, `min(100%, 24rem)` for a detail. Everything else scales with it |
 | `--frame-radius` | a detail's corners; by default they scale with its width |
 | `--frame-shadow` | an extra `box-shadow` behind a flat device, none by default (see [the shadow](#the-shadow)) |
 | `--frame-screen` | the screen behind a live page's status bar, or behind a detail |
@@ -61,6 +67,25 @@ bar's colour when it uses `currentColor`; `time` sets the clock:
 <device-frame time="8:15">
   <img src="list.png" alt="…">
   <svg slot="wifi" viewBox="0 0 12 12" aria-hidden="true">…an RSS icon…</svg>
+</device-frame>
+```
+
+### An iPad
+
+`device="tablet"` is an 11-inch iPad Pro: a 834 × 1210 point screen with corners of about 6 mm, in
+a bezel of 8.7 mm with the front camera on its long side, after Apple's dimensional drawing. Its
+status bar has the clock and the date at the left (`time`, `date`) and Wi-Fi and the battery at the
+right; a Wi-Fi iPad shows no signal, and `slot="signal"` gives one. `orientation="landscape"` lays
+it on its side, turned a quarter to the left: 1210 × 834, the camera at the top, the top button on
+the left and the volume buttons on the top. Tilted, it is a solid like the phone, 5.3 mm deep, with
+its buttons on its sides.
+
+```html
+<device-frame device="tablet" orientation="landscape" date="Fri 5 Dec">
+  <picture>
+    <source srcset="tablet-dark.png" media="(prefers-color-scheme: dark)">
+    <img src="tablet-light.png" width="2420" height="1668" alt="…">
+  </picture>
 </device-frame>
 ```
 
@@ -109,7 +134,7 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-tilt-y` | turns it about its vertical axis: positive faces it to the right |
 | `--frame-skew-x`, `--frame-skew-y` | slants it, as `skewX()` and `skewY()` do |
 | `--frame-perspective` | how far away the eye is: `400cqw`, four times the frame's width, so a small frame tilts like a large one; `none` for no foreshortening |
-| `--frame-depth` | how deep a tilted phone is: `11.5cqw`, an iPhone's depth against its width; `0` for none. A window or a detail has no depth |
+| `--frame-depth` | how deep a tilted phone or tablet is: `11.5cqw`, an iPhone's depth against its width, or an iPad's, `3cqw` (`2.1cqw` lying); `0` for none. A window or a detail has no depth |
 | `--frame-lift` | how far the device stands off the surface its shadow lies on: `0` by default. Higher, and the shadow drops and softens |
 | `--frame-light` | where the light comes from: `0deg`, straight above; positive from the left, so the shadow reaches out to the right, and longer |
 | `--frame-shadow-color` | the shadow's colour and strength: `rgb(0 0 0 / .45)`; `transparent` for none |
@@ -194,6 +219,7 @@ export default {
   serve: "public",                 // or base: "http://localhost:8787"
   shots: [
     { name: "list", url: "/app/#/all", device: "phone" },
+    { name: "tablet", url: "/app/", device: "tablet", orientation: "landscape" },
     { name: "desktop", url: "/app/", device: "window", viewport: "1280x800" },
   ],
 };
@@ -207,7 +233,8 @@ data, open an article, answer the page's own API calls with made-up ones.
 insets as 0, so `env(safe-area-inset-*)` is replaced with the device's own (59 at the top, 34 at
 the bottom) in every stylesheet and inline style while the picture is taken. The content then sits
 below the status bar and above the home indicator, and the status bar itself is left to the
-frame.
+frame. **A tablet shot** is the same on an 11-inch iPad Pro: 834 × 1210, or 1210 × 834 with
+`orientation: "landscape"`, with 24 at the top and 20 at the bottom.
 
 ## Tests
 
@@ -234,7 +261,7 @@ version's notes. The rules are the shared ones of the tor2dbear repos, vendored 
 
 A few static pages, sharing `site.css` and one menu: the front page (`index.html`: the devices,
 and what every device can do – poses, scroll, shadow, the common attributes, `frames-capture`), a
-page per device (`phone/`, `window/`, `detail/`: what it draws and its own attributes) and the playground
+page per device (`phone/`, `tablet/`, `window/`, `detail/`: what it draws and its own attributes) and the playground
 (`demo/tilt.html`, with a choice of device). A new device gets a page of its own, a card on the
 front page and a link in the menu of every page. The footer of every page names the version: bump
 it with `package.json`.

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPad – frames</title>
+<meta name="description" content="An iPad frame for screenshots and live pages, standing or lying: an 11-inch iPad Pro, its status bar with the date, its camera in the bezel.">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0e" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../frames.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../">frames</a>
+  <nav aria-label="Pages">
+    <a href="../phone/">iPhone</a>
+    <a href="./" aria-current="page">iPad</a>
+    <a href="../window/">Window</a>
+    <a href="../detail/">Detail</a>
+    <a href="../demo/tilt.html">Playground</a>
+    <a href="https://github.com/tor2dbear/frames">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>iPad</h1>
+      <p class="lede"><code>device="tablet"</code>: an 11-inch iPad Pro, standing or lying. The frame draws the bezel with its camera, the status bar with the date, and the home indicator. A screenshot is 834 × 1210 points, or 1210 × 834 lying.</p>
+      <div class="finishes" role="group" aria-label="Finish">
+        <button type="button" data-finish="black" aria-pressed="true" style="--hi:#6e6e73;--mid:#3a3a3d;--lo:#1c1c1e"><i></i>Black</button>
+        <button type="button" data-finish="natural" aria-pressed="false" style="--hi:#dad6cf;--mid:#a9a49c;--lo:#75716a"><i></i>Natural</button>
+        <button type="button" data-finish="white" aria-pressed="false" style="--hi:#f6f4f0;--mid:#dcd9d3;--lo:#b0aca5"><i></i>White</button>
+      </div>
+    </div>
+    <device-frame device="tablet" style="--frame-width: min(24rem, 85vw)">
+      <picture><source srcset="../demo/screens/tablet-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/tablet-light.png" width="1668" height="2420" alt="Tides, a made-up app, on an iPad standing up."></picture>
+    </device-frame>
+  </section>
+
+  <section>
+    <h2>Lying</h2>
+    <p><code>orientation="landscape"</code> turns it a quarter to the left: the camera comes to the top, the buttons to the left side and the top. The screenshot is taken lying, too.</p>
+    <pre><code>&lt;device-frame device="tablet" orientation="landscape"&gt;
+  &lt;picture&gt;
+    &lt;source srcset="list-dark.png" media="(prefers-color-scheme: dark)"&gt;
+    &lt;img src="list-light.png" width="2420" height="1668" alt="…"&gt;
+  &lt;/picture&gt;
+&lt;/device-frame&gt;</code></pre>
+    <div style="margin-top: 2rem">
+      <device-frame device="tablet" orientation="landscape" style="--frame-width: min(44rem, 100%)">
+        <picture><source srcset="../demo/screens/tablet-landscape-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/tablet-landscape-light.png" width="2420" height="1668" alt="Tides on an iPad lying on its side." loading="lazy"></picture>
+      </device-frame>
+    </div>
+  </section>
+
+  <section>
+    <h2>Live</h2>
+    <p><code>src</code> instead of a picture: the page itself, laid out at the iPad's size between the status bar and the home indicator, 834 × 1166 standing or 1210 × 790 lying, and scaled to the frame.</p>
+    <div class="pair">
+      <device-frame device="tablet" src="../demo/app.html" title="Tides, live" time="10:09" date="Fri 5 Dec" style="--frame-width: min(22rem, 85vw)"></device-frame>
+      <pre><code>&lt;device-frame device="tablet" src="/app/" title="The app, live" time="10:09" date="Fri 5 Dec"&gt;&lt;/device-frame&gt;</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>The status bar</h2>
+    <p>The clock and the date at the left, Wi-Fi and the battery at the right, in the visitor's theme. <code>time</code> and <code>date</code> set the text. The icons are slots, as on the iPhone: <code>wifi</code> and <code>battery</code>, and <code>signal</code>, empty on a Wi-Fi iPad, for a cellular one.</p>
+  </section>
+
+  <section>
+    <h2>Tilted</h2>
+    <p>An iPad is a solid as the iPhone is, 5.3 mm deep, with its buttons on its sides. The poses, the scroll and the shadow are <a href="../#tilted">the same for every device</a>.</p>
+    <div class="poses">
+      <figure>
+        <device-frame device="tablet" tilt="left" style="--frame-width: min(18rem, 80vw)"><picture><source srcset="../demo/screens/tablet-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/tablet-light.png" width="1668" height="2420" alt="Tides on an iPad turned to the left." loading="lazy"></picture></device-frame>
+        <figcaption><code>tilt="left"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="tablet" orientation="landscape" style="--frame-width: min(26rem, 85vw); --frame-tilt-y: 35deg; --frame-tilt-x: 10deg"><picture><source srcset="../demo/screens/tablet-landscape-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/tablet-landscape-light.png" width="2420" height="1668" alt="Tides on an iPad lying, turned well to the right, its side and buttons showing." loading="lazy"></picture></device-frame>
+        <figcaption><code>--frame-tilt-y: 35deg</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="tablet" orientation="landscape" tilt="back" style="--frame-width: min(26rem, 85vw)"><picture><source srcset="../demo/screens/tablet-landscape-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/tablet-landscape-light.png" width="2420" height="1668" alt="Tides on an iPad lying, leaning back." loading="lazy"></picture></device-frame>
+        <figcaption><code>tilt="back"</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="attributes">
+    <h2>The iPad's attributes</h2>
+    <p>With <a href="../#attributes">those for every device</a>.</p>
+    <table>
+      <tr><th><code>device</code></th><td><code>tablet</code></td></tr>
+      <tr><th><code>orientation</code></th><td><code>portrait</code> (default) or <code>landscape</code></td></tr>
+      <tr><th><code>finish</code></th><td>the metal, as the iPhone's: <code>black</code> (default), <code>natural</code>, <code>white</code>, …</td></tr>
+      <tr><th><code>time</code></th><td>the status bar's clock, <code>9:41</code> by default</td></tr>
+      <tr><th><code>date</code></th><td>the date beside it, <code>Tue 9 Jan</code> by default</td></tr>
+      <tr><th><code>ink</code></th><td>the status bar's colour: <code>auto</code> follows the theme, or <code>black</code>, <code>white</code></td></tr>
+      <tr><th><code>glare</code></th><td><code>off</code> leaves the glass without its reflection</td></tr>
+      <tr><th><code>title</code></th><td>a live page's accessible name</td></tr>
+      <tr><th><code>viewport</code></th><td>a live page's size, <code>834x1166</code> or <code>1210x790</code> lying, by default</td></tr>
+      <tr><th><code>slot="signal"</code>, <code>"wifi"</code>, <code>"battery"</code></th><td>an icon of the page's own in the status bar</td></tr>
+      <tr><th><code>--frame-width</code></th><td><code>min(100%, 30rem)</code>, lying <code>min(100%, 42rem)</code>, by default</td></tr>
+      <tr><th><code>--frame-depth</code></th><td>how deep a tilted iPad is, an iPad Pro's by default; <code>0</code> for none</td></tr>
+      <tr><th><code>--frame-screen</code></th><td>the screen behind a live page's status bar</td></tr>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <span>frames v0.3.0 · MIT</span>
+  <a href="https://github.com/tor2dbear/frames">github.com/tor2dbear/frames</a>
+</footer>
+
+<script>
+  // One finish for every iPad on the page.
+  const buttons = [...document.querySelectorAll("[data-finish]")];
+  for (const b of buttons) {
+    b.addEventListener("click", () => {
+      for (const o of buttons) o.setAttribute("aria-pressed", String(o === b));
+      for (const f of document.querySelectorAll("device-frame[device=tablet]")) f.setAttribute("finish", b.dataset.finish);
+    });
+  }
+</script>
+</body>
+</html>

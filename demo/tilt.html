@@ -3,68 +3,103 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>frames – tilt playground</title>
+<title>Playground – frames</title>
+<meta name="description" content="Every pose and shadow property of frames on a slider, with the markup to copy.">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0e" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../site.css">
 <script type="module" src="../frames.js"></script>
-<!-- Every pose variable on a slider, for finding the one a page wants. The sliders set the
-     variables on the frames' parent, so the phone and the window take the same pose. -->
+<!-- Every pose and shadow property on a slider, for finding the one a page wants, on the device
+     chosen above them. The sliders set the properties on the frames' parent. -->
 <style>
-  :root { --bg: #f4f3f0; --ink: #1d1c1a; --ink-2: #57544f; --line: #e2dfd9; --code: #ebe9e4; color-scheme: light dark; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0d0d0e; --ink: #ecebe8; --ink-2: #a9a59e; --line: #2a2a2b; --code: #1c1c1e; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
-  main { max-width: 64rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; }
-  h1 { font-size: 1.6rem; letter-spacing: -.02em; margin: 0 0 1rem; }
-  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem 2rem; }
-  label { display: grid; grid-template-columns: 1fr auto; gap: .25rem; font-size: .9rem; color: var(--ink-2); }
-  label input { grid-column: 1 / -1; width: 100%; }
+  .devices-choice { display: flex; gap: .6rem; margin-top: 1.5rem; }
+  .devices-choice label { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); cursor: pointer; font-size: .95rem; }
+  .devices-choice label:has(:checked) { border-color: var(--ink); }
+  .devices-choice input { margin: 0; }
+  form.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem 2rem; margin-top: 1.5rem; }
+  form.sliders label { display: grid; grid-template-columns: 1fr auto; gap: .25rem; font-size: .9rem; color: var(--ink-2); }
+  form.sliders label:has(:disabled) { opacity: .45; }
+  form.sliders input { grid-column: 1 / -1; width: 100%; }
   output { font-variant-numeric: tabular-nums; color: var(--ink); }
-  pre { background: var(--code); border-radius: .6rem; padding: .8rem 1rem; overflow-x: auto; font: .85rem/1.5 ui-monospace, Menlo, monospace; margin: 1.25rem 0 0; }
-  .stage { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4rem; padding: 4rem 1rem; }
-  .stage device-frame[device="window"] { --frame-width: min(30rem, 90vw); }
+  .stage { display: flex; justify-content: center; align-items: center; min-height: 34rem; padding: 4rem 1rem; }
+  .stage device-frame[device="window"] { --frame-width: min(34rem, 90vw); }
   .stage device-frame:not([device]) { --frame-width: 13rem; }
+  /* The device not chosen. On the element, outside: :host's own display would win over [hidden]. */
+  .stage device-frame.off { display: none; }
 </style>
 </head>
 <body>
+<header class="top">
+  <a class="brand" href="../">frames</a>
+  <nav aria-label="Pages">
+    <a href="../phone/">iPhone</a>
+    <a href="../window/">Window</a>
+    <a href="tilt.html" aria-current="page">Playground</a>
+    <a href="https://github.com/tor2dbear/frames">GitHub</a>
+  </nav>
+</header>
+
 <main>
-  <h1>Tilt playground</h1>
-  <form>
-    <label>--frame-rotate <output></output><input type="range" name="--frame-rotate" min="-45" max="45" value="0" data-unit="deg"></label>
-    <label>--frame-tilt-x <output></output><input type="range" name="--frame-tilt-x" min="-60" max="60" value="0" data-unit="deg"></label>
-    <label>--frame-tilt-y <output></output><input type="range" name="--frame-tilt-y" min="-60" max="60" value="-20" data-unit="deg"></label>
-    <label>--frame-skew-x <output></output><input type="range" name="--frame-skew-x" min="-30" max="30" value="0" data-unit="deg"></label>
-    <label>--frame-skew-y <output></output><input type="range" name="--frame-skew-y" min="-30" max="30" value="0" data-unit="deg"></label>
-    <label>--frame-perspective <output></output><input type="range" name="--frame-perspective" min="100" max="1000" step="50" value="400" data-unit="cqw"></label>
-    <label>--frame-depth <output></output><input type="range" name="--frame-depth" min="0" max="30" step="0.5" value="11.5" data-unit="cqw"></label>
-    <label>--frame-lift <output></output><input type="range" name="--frame-lift" min="0" max="6" step="0.25" value="0" data-unit="rem"></label>
-    <label>--frame-light <output></output><input type="range" name="--frame-light" min="-60" max="60" value="0" data-unit="deg"></label>
-  </form>
-  <pre><code></code></pre>
+  <section style="padding-top: clamp(1.5rem, 5vw, 3rem)">
+    <h1>Playground</h1>
+    <p class="lede">Every pose and shadow property on a slider, and the markup to copy.</p>
+    <div class="devices-choice" role="radiogroup" aria-label="Device">
+      <label><input type="radio" name="device" value="phone" checked> iPhone</label>
+      <label><input type="radio" name="device" value="window"> Window</label>
+    </div>
+    <form class="sliders">
+      <label>--frame-rotate <output></output><input type="range" name="--frame-rotate" min="-45" max="45" value="0" data-unit="deg"></label>
+      <label>--frame-tilt-x <output></output><input type="range" name="--frame-tilt-x" min="-60" max="60" value="0" data-unit="deg"></label>
+      <label>--frame-tilt-y <output></output><input type="range" name="--frame-tilt-y" min="-60" max="60" value="-20" data-unit="deg"></label>
+      <label>--frame-skew-x <output></output><input type="range" name="--frame-skew-x" min="-30" max="30" value="0" data-unit="deg"></label>
+      <label>--frame-skew-y <output></output><input type="range" name="--frame-skew-y" min="-30" max="30" value="0" data-unit="deg"></label>
+      <label>--frame-perspective <output></output><input type="range" name="--frame-perspective" min="100" max="1000" step="50" value="400" data-unit="cqw"></label>
+      <label>--frame-depth <output></output><input type="range" name="--frame-depth" min="0" max="30" step="0.5" value="11.5" data-unit="cqw"></label>
+      <label>--frame-lift <output></output><input type="range" name="--frame-lift" min="0" max="6" step="0.25" value="0" data-unit="rem"></label>
+      <label>--frame-light <output></output><input type="range" name="--frame-light" min="-60" max="60" value="0" data-unit="deg"></label>
+    </form>
+    <pre><code></code></pre>
+  </section>
   <div class="stage">
     <device-frame>
       <picture><source srcset="screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="screens/phone-light.png" width="786" height="1704" alt="Tides on a phone."></picture>
     </device-frame>
-    <device-frame device="window">
+    <device-frame device="window" title="Tides" class="off">
       <picture><source srcset="screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="screens/window-light.png" width="2560" height="1600" alt="Tides in a window."></picture>
     </device-frame>
   </div>
 </main>
+
+<footer>
+  <span>frames v0.2.0 · MIT</span>
+  <a href="https://github.com/tor2dbear/frames">github.com/tor2dbear/frames</a>
+</footer>
+
 <script>
-  const form = document.querySelector("form");
+  const form = document.querySelector("form.sliders");
   const stage = document.querySelector(".stage");
   const code = document.querySelector("pre code");
+  const [phone, win] = stage.querySelectorAll("device-frame");
+  const device = () => document.querySelector("[name=device]:checked").value;
   function update() {
+    const isWindow = device() === "window";
+    phone.classList.toggle("off", isWindow);
+    win.classList.toggle("off", !isWindow);
     const set = [];
     for (const input of form.querySelectorAll("input")) {
+      // A window has no depth.
+      input.disabled = isWindow && input.name === "--frame-depth";
       const value = input.value + input.dataset.unit;
       input.previousElementSibling.value = value;
-      // A window has no depth of its own; the depth slider is the phone's.
-      (input.name === "--frame-depth" ? stage.querySelector("device-frame:not([device])") : stage).style.setProperty(input.name, value);
+      stage.style.setProperty(input.name, value);
       const neutral = { "--frame-perspective": "400cqw", "--frame-depth": "11.5cqw", "--frame-lift": "0rem" }[input.name] || "0deg";
-      if (value !== neutral) set.push(`${input.name}: ${value}`);
+      if (value !== neutral && !input.disabled) set.push(`${input.name}: ${value}`);
     }
-    code.textContent = set.length ? `<device-frame style="${set.join("; ")}">` : "<device-frame>";
+    const attrs = (isWindow ? ' device="window"' : "") + (set.length ? ` style="${set.join("; ")}"` : "");
+    code.textContent = `<device-frame${attrs}>`;
   }
   form.addEventListener("input", update);
+  for (const r of document.querySelectorAll("[name=device]")) r.addEventListener("change", update);
   update();
 </script>
 </body>

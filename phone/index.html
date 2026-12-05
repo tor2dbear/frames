@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone – frames</title>
+<meta name="description" content="An iPhone frame for screenshots and live pages: six finishes, the Dynamic Island, a status bar with your own clock and icons.">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0e" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../frames.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../">frames</a>
+  <nav aria-label="Pages">
+    <a href="./" aria-current="page">iPhone</a>
+    <a href="../window/">Window</a>
+    <a href="../demo/tilt.html">Playground</a>
+    <a href="https://github.com/tor2dbear/frames">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>iPhone</h1>
+      <p class="lede">The frame draws the titanium, the bezel, the status bar, the Dynamic Island and the home indicator. A screenshot is 393 × 852 points and holds the page and nothing else.</p>
+      <div class="finishes" role="group" aria-label="Finish">
+        <button type="button" data-finish="black" aria-pressed="true" style="--hi:#6e6e73;--mid:#3a3a3d;--lo:#1c1c1e"><i></i>Black</button>
+        <button type="button" data-finish="natural" aria-pressed="false" style="--hi:#dad6cf;--mid:#a9a49c;--lo:#75716a"><i></i>Natural</button>
+        <button type="button" data-finish="white" aria-pressed="false" style="--hi:#f6f4f0;--mid:#dcd9d3;--lo:#b0aca5"><i></i>White</button>
+        <button type="button" data-finish="desert" aria-pressed="false" style="--hi:#e6cfb5;--mid:#c4a787;--lo:#8c7257"><i></i>Desert</button>
+        <button type="button" data-finish="purple" aria-pressed="false" style="--hi:#b9a6d6;--mid:#5b4a73;--lo:#2a2236"><i></i>Purple</button>
+        <button type="button" data-finish="gold" aria-pressed="false" style="--hi:#f6e3c2;--mid:#d8bd91;--lo:#9a8160"><i></i>Gold</button>
+      </div>
+      <p class="note">The finish changes every phone on the page. Switch your device to dark mode to see the dark pictures and the status bar follow.</p>
+    </div>
+    <device-frame>
+      <picture>
+        <source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)">
+        <img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides, a made-up app: a list of places with their tides.">
+      </picture>
+    </device-frame>
+  </section>
+
+  <section>
+    <h2>A screenshot</h2>
+    <p>Put a picture inside. A <code>&lt;picture&gt;</code> with a dark source gives the visitor the shot that matches their theme. A picture fills the screen, cut from the top if its shape differs.</p>
+    <pre><code>&lt;device-frame finish="natural"&gt;
+  &lt;picture&gt;
+    &lt;source srcset="list-dark.png" media="(prefers-color-scheme: dark)"&gt;
+    &lt;img src="list-light.png" width="786" height="1704" alt="…"&gt;
+  &lt;/picture&gt;
+&lt;/device-frame&gt;</code></pre>
+    <div class="sizes">
+      <figure>
+        <device-frame style="--frame-width: 14rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides at 14rem." loading="lazy"></picture></device-frame>
+        <figcaption>14rem</figcaption>
+      </figure>
+      <figure>
+        <device-frame style="--frame-width: 10rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides at 10rem." loading="lazy"></picture></device-frame>
+        <figcaption>10rem</figcaption>
+      </figure>
+      <figure>
+        <device-frame style="--frame-width: 7rem" glare="off"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides at 7rem, without the glare." loading="lazy"></picture></device-frame>
+        <figcaption>7rem, <code>glare="off"</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Live</h2>
+    <p><code>src</code> instead of a picture: the page itself, laid out at the phone's size, 393 × 764 between the status bar and the home indicator, and scaled to the frame. Scroll it.</p>
+    <div class="pair">
+      <device-frame src="../demo/app.html" title="Tides, live" time="10:09" style="--frame-width: 17rem"></device-frame>
+      <pre><code>&lt;device-frame src="/app/" title="The app, live" time="10:09"&gt;&lt;/device-frame&gt;</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>The status bar</h2>
+    <p>The frame draws the status bar, in the visitor's theme, so the screenshot leaves it out. <code>time</code> sets the clock. The icons are slots, <code>signal</code>, <code>wifi</code> and <code>battery</code>: put an icon of your own in any of them, and it takes the status bar's colour when it draws with <code>currentColor</code>.</p>
+    <p>The Dynamic Island is an iPhone 18 Pro's, 92 × 35 points. <code>island="wide"</code> gives the earlier, wider one.</p>
+    <pre><code>&lt;device-frame time="8:15"&gt;
+  &lt;img src="list.png" alt="…"&gt;
+  &lt;svg slot="wifi" viewBox="0 0 12 12" aria-hidden="true"&gt;…an RSS icon…&lt;/svg&gt;
+&lt;/device-frame&gt;</code></pre>
+    <div class="poses">
+      <figure>
+        <device-frame style="--frame-width: 12rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides, with the default status bar." loading="lazy"></picture></device-frame>
+        <figcaption>As it comes</figcaption>
+      </figure>
+      <figure>
+        <device-frame time="8:15" style="--frame-width: 12rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides, at 8:15, with an RSS icon in place of Wi-Fi." loading="lazy"></picture>
+          <svg slot="wifi" viewBox="0 0 12 12" aria-hidden="true"><circle cx="2" cy="10" r="1.6" fill="currentColor"/><path d="M1 5.6a5.4 5.4 0 0 1 5.4 5.4M1 1.4a9.6 9.6 0 0 1 9.6 9.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </device-frame>
+        <figcaption><code>time="8:15"</code>, <code>slot="wifi"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame island="wide" style="--frame-width: 12rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides, with the earlier, wider Dynamic Island." loading="lazy"></picture></device-frame>
+        <figcaption><code>island="wide"</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tilted</h2>
+    <p>Turned or tipped, the phone is a solid: its sides show, in the finish's metal and lit by the way they face, with the buttons on them. <code>--frame-depth</code> sets how deep it is, an iPhone's by default. The poses, the scroll and the shadow are <a href="../#tilted">the same for every device</a>.</p>
+    <div class="poses">
+      <figure>
+        <device-frame tilt="left" style="--frame-width: 12rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone turned to the left." loading="lazy"></picture></device-frame>
+        <figcaption><code>tilt="left"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame style="--frame-width: 12rem; --frame-tilt-y: 40deg; --frame-tilt-x: 8deg"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone turned well to the right, its side and buttons showing." loading="lazy"></picture></device-frame>
+        <figcaption><code>--frame-tilt-y: 40deg</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame scroll="rise" style="--frame-width: 12rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone that straightens up as the page scrolls." loading="lazy"></picture></device-frame>
+        <figcaption><code>scroll="rise"</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="attributes">
+    <h2>The iPhone's attributes</h2>
+    <p>With <a href="../#attributes">those for every device</a>.</p>
+    <table>
+      <tr><th><code>finish</code></th><td><code>black</code> (default), <code>natural</code>, <code>white</code>, <code>desert</code>, <code>purple</code>, <code>gold</code></td></tr>
+      <tr><th><code>time</code></th><td>the status bar's clock, <code>9:41</code> by default</td></tr>
+      <tr><th><code>ink</code></th><td>the status bar's colour: <code>auto</code> follows the theme, or <code>black</code>, <code>white</code></td></tr>
+      <tr><th><code>island</code></th><td>the Dynamic Island: an iPhone 18 Pro's by default, <code>wide</code> for the earlier one</td></tr>
+      <tr><th><code>glare</code></th><td><code>off</code> leaves the glass without its reflection</td></tr>
+      <tr><th><code>title</code></th><td>a live page's accessible name</td></tr>
+      <tr><th><code>viewport</code></th><td>a live page's size, <code>393x764</code> by default</td></tr>
+      <tr><th><code>slot="signal"</code>, <code>"wifi"</code>, <code>"battery"</code></th><td>an icon of the page's own in the status bar, in its colour with <code>currentColor</code></td></tr>
+      <tr><th><code>--frame-width</code></th><td><code>18rem</code> by default</td></tr>
+      <tr><th><code>--frame-depth</code></th><td>how deep a tilted phone is, <code>11.5cqw</code> (an iPhone's) by default; <code>0</code> for none</td></tr>
+      <tr><th><code>--frame-screen</code></th><td>the screen behind a live page's status bar</td></tr>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <span>frames v0.2.0 · MIT</span>
+  <a href="https://github.com/tor2dbear/frames">github.com/tor2dbear/frames</a>
+</footer>
+
+<script>
+  // One finish for every phone on the page.
+  const buttons = [...document.querySelectorAll("[data-finish]")];
+  for (const b of buttons) {
+    b.addEventListener("click", () => {
+      for (const o of buttons) o.setAttribute("aria-pressed", String(o === b));
+      for (const f of document.querySelectorAll("device-frame:not([device=window])")) f.setAttribute("finish", b.dataset.finish);
+    });
+  }
+</script>
+</body>
+</html>

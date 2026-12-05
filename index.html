@@ -4,150 +4,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>frames – device frames as one web component</title>
-<meta name="description" content="A phone and a window, as one web component. The frame draws the device, so a screenshot holds the page and nothing else.">
+<meta name="description" content="Device frames for screenshots and live pages, as one web component: a phone and a window. The frame draws the device, so a screenshot holds the page and nothing else.">
 <meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d0d0e" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="site.css">
 <script type="module" src="frames.js"></script>
-<style>
-  :root {
-    --bg: #f4f3f0; --raised: #fffefc; --ink: #1d1c1a; --ink-2: #57544f; --ink-3: #75716a; --line: #e2dfd9;
-    --accent: #3b5bdb; --code: #ebe9e4;
-    color-scheme: light dark;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0d0d0e; --raised: #161617; --ink: #ecebe8; --ink-2: #a9a59e; --ink-3: #8a867f; --line: #2a2a2b; --accent: #8ea6ff; --code: #1c1c1e; }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .2em; }
-  main { max-width: 70rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 5rem; }
-  header.top { max-width: 70rem; margin: 0 auto; padding: 1rem clamp(1rem, 4vw, 2.5rem); display: flex; justify-content: space-between; align-items: center; }
-  .brand { font-weight: 650; letter-spacing: -.01em; text-decoration: none; }
-  h1 { font-size: clamp(2.2rem, 1.4rem + 3.5vw, 3.6rem); line-height: 1.05; letter-spacing: -.03em; margin: 0; }
-  h3 { font-size: 1.15rem; letter-spacing: -.01em; margin: 3rem 0 .5rem; }
-  h2 { font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem); letter-spacing: -.02em; margin: 0 0 .5rem; }
-  p { margin: 0; }
-  .lede { color: var(--ink-2); font-size: 1.2rem; max-width: 34rem; margin-top: 1rem; }
-  section { padding-top: clamp(3rem, 8vw, 5.5rem); }
-  section > p { color: var(--ink-2); max-width: 36rem; }
-  code, pre { font: .88em/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  pre { background: var(--code); border-radius: .6rem; padding: 1rem 1.1rem; overflow-x: auto; margin: 1.25rem 0 0; }
-  :not(pre) > code { background: var(--code); border-radius: .3rem; padding: .05em .3em; }
-
-  .hero { display: grid; gap: 3rem; align-items: center; padding-top: clamp(1.5rem, 5vw, 3.5rem); }
-  @media (min-width: 52rem) { .hero { grid-template-columns: 1fr auto; gap: 4rem; } }
-  .hero device-frame { --frame-width: min(19rem, 70vw); justify-self: center; }
-
-  /* The finishes: one control for every phone on the page. */
-  .finishes { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 2rem; }
-  .finishes button {
-    display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 .9rem 0 .5rem;
-    border-radius: 999px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer;
-  }
-  .finishes button[aria-pressed="true"] { border-color: var(--ink); }
-  .finishes i { width: 1.3rem; height: 1.3rem; border-radius: 50%; background: linear-gradient(155deg, var(--hi), var(--mid) 45%, var(--lo)); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
-  .note { color: var(--ink-3); font-size: .9rem; margin-top: .75rem; }
-
-  .sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2.5rem; margin-top: 2rem; }
-  .sizes figure { margin: 0; display: grid; gap: .6rem; justify-items: center; }
-  .sizes figcaption { color: var(--ink-3); font-size: .85rem; }
-
-  .pair { display: grid; gap: 2.5rem; margin-top: 2rem; align-items: start; }
-  @media (min-width: 52rem) { .pair { grid-template-columns: auto 1fr; } }
-
-  /* A posed device reaches past its box; the gaps leave it room. */
-  .poses { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 3rem 4.5rem; margin-top: 2.5rem; padding: 1rem 0; }
-  .poses figure { margin: 0; display: grid; gap: 1.5rem; justify-items: center; }
-  .poses figcaption { color: var(--ink-3); font-size: .85rem; }
-  .pairs { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(1.5rem, 5vw, 4rem); margin-top: 3rem; padding: 1rem clamp(0rem, 3vw, 2rem); }
-  @media (max-width: 40rem) { .pairs { grid-template-columns: 1fr; justify-items: center; } }
-
-  table { border-collapse: collapse; width: 100%; margin-top: 1.25rem; font-size: .95rem; }
-  th, td { text-align: left; padding: .55rem .75rem .55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-weight: 600; white-space: nowrap; }
-  td { color: var(--ink-2); }
-
-  footer { max-width: 70rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5rem) 3rem; border-top: 1px solid var(--line); color: var(--ink-3); font-size: .9rem; display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; }
-</style>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/">frames</a>
-  <a href="https://github.com/tor2dbear/frames">GitHub</a>
+  <a class="brand" href="./">frames</a>
+  <nav aria-label="Pages">
+    <a href="phone/">iPhone</a>
+    <a href="window/">Window</a>
+    <a href="demo/tilt.html">Playground</a>
+    <a href="https://github.com/tor2dbear/frames">GitHub</a>
+  </nav>
 </header>
 
 <main>
   <section class="hero">
     <div>
-      <h1>A phone and a window, as one web component.</h1>
-      <p class="lede">The frame draws the device – bezel, status bar, Dynamic Island, title bar – so a screenshot holds the page and nothing else, and one picture fits any frame.</p>
-      <div class="finishes" role="group" aria-label="Finish">
-        <button type="button" data-finish="black" aria-pressed="true" style="--hi:#6e6e73;--mid:#3a3a3d;--lo:#1c1c1e"><i></i>Black</button>
-        <button type="button" data-finish="natural" aria-pressed="false" style="--hi:#dad6cf;--mid:#a9a49c;--lo:#75716a"><i></i>Natural</button>
-        <button type="button" data-finish="white" aria-pressed="false" style="--hi:#f6f4f0;--mid:#dcd9d3;--lo:#b0aca5"><i></i>White</button>
-        <button type="button" data-finish="desert" aria-pressed="false" style="--hi:#e6cfb5;--mid:#c4a787;--lo:#8c7257"><i></i>Desert</button>
-        <button type="button" data-finish="purple" aria-pressed="false" style="--hi:#b9a6d6;--mid:#5b4a73;--lo:#2a2236"><i></i>Purple</button>
-        <button type="button" data-finish="gold" aria-pressed="false" style="--hi:#f6e3c2;--mid:#d8bd91;--lo:#9a8160"><i></i>Gold</button>
-      </div>
-      <p class="note">The finish changes every phone on the page. Switch your device to dark mode to see the dark pictures and the status bar follow.</p>
+      <h1>Device frames, as one web component.</h1>
+      <p class="lede">The frame draws the device – bezel, status bar, Dynamic Island, title bar – so a screenshot holds the page and nothing else, and one picture fits any frame. Tilt it, and it stays one object, with its sides and its shadow.</p>
+      <pre><code>&lt;script type="module" src="https://cdn.jsdelivr.net/gh/tor2dbear/frames@v0.2.0/frames.js"&gt;&lt;/script&gt;
+
+&lt;device-frame tilt="left"&gt;
+  &lt;img src="list.png" width="786" height="1704" alt="…"&gt;
+&lt;/device-frame&gt;</code></pre>
     </div>
-    <device-frame>
+    <device-frame tilt="left">
       <picture>
         <source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)">
-        <img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides, a made-up app: a list of places with their tides.">
+        <img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides, a made-up app: a list of places with their tides, on a phone turned to the left.">
       </picture>
     </device-frame>
   </section>
 
   <section>
-    <h2>A screenshot</h2>
-    <p>Put a picture inside. A <code>&lt;picture&gt;</code> with a dark source gives the visitor the shot that matches their theme.</p>
-    <pre><code>&lt;script type="module" src="https://cdn.jsdelivr.net/gh/tor2dbear/frames@v0.2.0/frames.js"&gt;&lt;/script&gt;
-
-&lt;device-frame finish="natural"&gt;
-  &lt;picture&gt;
-    &lt;source srcset="list-dark.png" media="(prefers-color-scheme: dark)"&gt;
-    &lt;img src="list-light.png" width="786" height="1704" alt="…"&gt;
-  &lt;/picture&gt;
-&lt;/device-frame&gt;</code></pre>
-    <div class="sizes">
-      <figure>
-        <device-frame style="--frame-width: 14rem"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides at 14rem." loading="lazy"></picture></device-frame>
-        <figcaption>14rem</figcaption>
-      </figure>
-      <figure>
-        <device-frame style="--frame-width: 10rem"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides at 10rem." loading="lazy"></picture></device-frame>
-        <figcaption>10rem</figcaption>
-      </figure>
-      <figure>
-        <device-frame style="--frame-width: 7rem" glare="off"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides at 7rem, without the glare." loading="lazy"></picture></device-frame>
-        <figcaption>7rem, <code>glare="off"</code></figcaption>
-      </figure>
+    <h2>Devices</h2>
+    <p>Each has a page of its own: what it draws, the attributes that are only its, and examples.</p>
+    <div class="devices">
+      <a class="device" href="phone/">
+        <div class="stage">
+          <device-frame tilt="right"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="" loading="lazy"></picture></device-frame>
+        </div>
+        <div>
+          <h3>iPhone</h3>
+          <p>Six finishes, the Dynamic Island, a status bar with your own clock and icons, and a live page that scrolls.</p>
+        </div>
+      </a>
+      <a class="device" href="window/">
+        <div class="stage">
+          <device-frame device="window" title="Tides" style="--frame-tilt-y: 16deg; --frame-tilt-x: 6deg"><picture><source srcset="demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/window-light.png" width="2560" height="1600" alt="" loading="lazy"></picture></device-frame>
+        </div>
+        <div>
+          <h3>Window</h3>
+          <p>A window as wide as its container, with a title bar that keeps to its size, and a live page at its own viewport.</p>
+        </div>
+      </a>
     </div>
+    <p class="note">More devices – a tablet, a browser window with an address bar – are <a href="https://github.com/tor2dbear/frames/blob/main/roadmap/fler-enheter.md">on the roadmap</a>.</p>
   </section>
 
-  <section>
-    <h2>Live</h2>
-    <p><code>src</code> instead of a picture: the page itself, laid out at the phone's size and scaled to the frame. Scroll it.</p>
-    <div class="pair">
-      <device-frame src="demo/app.html" title="Tides, live" time="10:09" style="--frame-width: 17rem"></device-frame>
-      <pre><code>&lt;device-frame src="/app/" title="The app, live" time="10:09"&gt;&lt;/device-frame&gt;</code></pre>
-    </div>
-  </section>
-
-  <section>
-    <h2>A window</h2>
-    <p><code>device="window"</code>, as wide as its container.</p>
-    <div style="margin-top: 2rem">
-      <device-frame device="window">
-        <picture><source srcset="demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/window-light.png" width="2560" height="1600" alt="Tides in a window on a computer." loading="lazy"></picture>
-      </device-frame>
-    </div>
-  </section>
-
-  <section>
+  <section id="tilted">
     <h2>Tilted</h2>
-    <p><code>tilt="left"</code>, <code>"right"</code> or <code>"back"</code> poses the device, and <code>--frame-rotate</code>, <code>--frame-tilt-x</code>, <code>--frame-tilt-y</code> and <code>--frame-skew-x</code>/<code>-y</code> fine-tune it. The element keeps its place in the page. A tilted phone shows its sides and buttons, as deep as an iPhone's (<code>--frame-depth</code>), and its shadow falls down the page as if onto a surface rather than turning with the device.</p>
+    <p>Every device can be posed. <code>tilt="left"</code>, <code>"right"</code> or <code>"back"</code> gives a pose, and <code>--frame-rotate</code>, <code>--frame-tilt-x</code>, <code>--frame-tilt-y</code> and <code>--frame-skew-x</code>/<code>-y</code> set one or fine-tune it. The element keeps its place in the page, and a tilt never grows larger than its box. A tilted phone shows its sides and buttons, as deep as an iPhone's.</p>
     <pre><code>&lt;device-frame tilt="left"&gt;…&lt;/device-frame&gt;
 &lt;device-frame style="--frame-rotate: -8deg"&gt;…&lt;/device-frame&gt;
 &lt;device-frame device="window" style="--frame-tilt-y: 18deg; --frame-tilt-x: 8deg"&gt;…&lt;/device-frame&gt;</code></pre>
@@ -173,10 +94,10 @@
         <picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone, turned towards the window." loading="lazy"></picture>
       </device-frame>
     </div>
-    <p class="note">A window and a phone facing each other: one turned with <code>--frame-tilt-y: 18deg</code>, the other with <code>tilt="left"</code>. Find a pose of your own in the <a href="demo/tilt.html">tilt playground</a>.</p>
+    <p class="note">A window and a phone facing each other: one turned with <code>--frame-tilt-y: 18deg</code>, the other with <code>tilt="left"</code>. Find a pose of your own in the <a href="demo/tilt.html">playground</a>.</p>
 
     <h3>On scroll</h3>
-    <p><code>scroll="rise"</code> tips the phone back as it comes up the page and has it upright by the middle. <code>scroll="turn"</code> turns it one way as it comes in and the other as it leaves. A CSS scroll timeline drives it, so no script runs while you scroll. With reduced motion, or in a browser without scroll timelines, the phone keeps its still pose.</p>
+    <p><code>scroll="rise"</code> tips the device back as it comes up the page and has it upright by the middle. <code>scroll="turn"</code> turns it one way as it comes in and the other as it leaves. A CSS scroll timeline drives it, so no script runs while you scroll. With reduced motion, or in a browser without scroll timelines, the device keeps its still pose.</p>
     <pre><code>&lt;device-frame scroll="rise"&gt;…&lt;/device-frame&gt;
 &lt;device-frame scroll="turn" style="--frame-scroll-angle: 20deg"&gt;…&lt;/device-frame&gt;</code></pre>
     <div class="poses">
@@ -189,21 +110,28 @@
         <figcaption><code>scroll="turn"</code></figcaption>
       </figure>
     </div>
+
+    <h3>The shadow</h3>
+    <p>The device stands on a surface, and its shadow lies on it from the base: wider as the device tips back, behind it as it turns. <code>--frame-light</code> brings the light in from the side, <code>--frame-lift</code> raises the device off the surface, and <code>--frame-shadow-color</code> sets the shadow's strength, or turns it off.</p>
+    <div class="poses">
+      <figure>
+        <device-frame style="--frame-width: 11rem; --frame-light: 35deg"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone lit from the left." loading="lazy"></picture></device-frame>
+        <figcaption><code>--frame-light: 35deg</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame style="--frame-width: 11rem; --frame-lift: 2rem"><picture><source srcset="demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone floating above the page." loading="lazy"></picture></device-frame>
+        <figcaption><code>--frame-lift: 2rem</code></figcaption>
+      </figure>
+    </div>
   </section>
 
-  <section>
-    <h2>Attributes</h2>
+  <section id="attributes">
+    <h2>Attributes for every device</h2>
+    <p>The <a href="phone/#attributes">iPhone</a> and the <a href="window/#attributes">window</a> have a few more of their own.</p>
     <table>
       <tr><th><code>device</code></th><td><code>phone</code> (default) or <code>window</code></td></tr>
       <tr><th><code>src</code></th><td>a page to show live, instead of the element's children</td></tr>
-      <tr><th><code>viewport</code></th><td>the live page's size; a phone's is <code>393x764</code>, a window's <code>1280x800</code></td></tr>
-      <tr><th><code>finish</code></th><td><code>black</code>, <code>natural</code>, <code>white</code>, <code>desert</code>, <code>purple</code>, <code>gold</code></td></tr>
-      <tr><th><code>time</code></th><td>the status bar's clock, <code>9:41</code> by default</td></tr>
-      <tr><th><code>ink</code></th><td>the status bar's colour: <code>auto</code>, <code>black</code> or <code>white</code></td></tr>
-      <tr><th><code>glare</code></th><td><code>off</code> leaves the glass without its reflection</td></tr>
-      <tr><th><code>island</code></th><td>the Dynamic Island: an iPhone 18 Pro's by default, <code>wide</code> for the earlier one</td></tr>
-      <tr><th><code>slot="signal"</code>, <code>"wifi"</code>, <code>"battery"</code></th><td>an icon of the page's own in the status bar, in its colour with <code>currentColor</code></td></tr>
-      <tr><th><code>title</code></th><td>the window's title, and a live page's accessible name</td></tr>
+      <tr><th><code>viewport</code></th><td>the live page's size in CSS pixels</td></tr>
       <tr><th><code>tilt</code></th><td>a pose: <code>left</code>, <code>right</code> or <code>back</code></td></tr>
       <tr><th><code>scroll</code></th><td><code>rise</code> or <code>turn</code>: moves the pose as the page scrolls</td></tr>
       <tr><th><code>--frame-width</code></th><td>the frame's width; everything scales with it</td></tr>
@@ -211,7 +139,6 @@
       <tr><th><code>--frame-tilt-x</code>, <code>-y</code></th><td>tips it back (x) or turns it to the side (y), in perspective</td></tr>
       <tr><th><code>--frame-skew-x</code>, <code>-y</code></th><td>slants it, as <code>skewX()</code> and <code>skewY()</code> do</td></tr>
       <tr><th><code>--frame-perspective</code></th><td>the eye's distance, <code>400cqw</code> by default, or <code>none</code></td></tr>
-      <tr><th><code>--frame-depth</code></th><td>how deep a tilted phone is, <code>11.5cqw</code> (an iPhone's) by default; a window has none</td></tr>
       <tr><th><code>--frame-scroll-angle</code></th><td>how far <code>scroll</code> swings the device, <code>30deg</code> by default</td></tr>
       <tr><th><code>--frame-lift</code></th><td>how far the device stands off the surface its shadow lies on, <code>0</code> by default</td></tr>
       <tr><th><code>--frame-light</code></th><td>where the light comes from: <code>0deg</code> from above, positive from the left; a side light casts a longer shadow</td></tr>
@@ -231,16 +158,5 @@ npx frames-capture frames.config.mjs</code></pre>
   <span>frames v0.2.0 · MIT</span>
   <a href="https://github.com/tor2dbear/frames">github.com/tor2dbear/frames</a>
 </footer>
-
-<script>
-  // One finish for every phone on the page.
-  const buttons = [...document.querySelectorAll("[data-finish]")];
-  for (const b of buttons) {
-    b.addEventListener("click", () => {
-      for (const o of buttons) o.setAttribute("aria-pressed", String(o === b));
-      for (const f of document.querySelectorAll("device-frame:not([device=window])")) f.setAttribute("finish", b.dataset.finish);
-    });
-  }
-</script>
 </body>
 </html>

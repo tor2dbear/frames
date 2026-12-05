@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { chromium } = createRequire(join(root, "package.json"))("playwright");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".css": "text/css" };
 let server, browser, origin;
 
 before(async () => {
@@ -20,8 +20,10 @@ before(async () => {
       return res.end(`<!doctype html><script type="module" src="/frames.js"></script>${decodeURIComponent(new URL(req.url, "http://x").search.slice(1))}`);
     }
     try {
-      const body = await readFile(join(root, path));
-      res.writeHead(200, { "content-type": TYPES[extname(path)] || "application/octet-stream" });
+      // A folder's address serves its index.html, as the showcase's host does.
+      const file = path.endsWith("/") ? path + "index.html" : path;
+      const body = await readFile(join(root, file));
+      res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" });
       res.end(body);
     } catch {
       res.writeHead(404);
@@ -181,19 +183,72 @@ test("a title cannot write markup into the frame", async () => {
   await page.close();
 });
 
-test("the showcase: every frame draws, the finish buttons change every phone, nothing is fetched from elsewhere", async () => {
+// The showcase's pages, at frames.tor2dbear.com.
+const PAGES = ["/", "/phone/", "/window/", "/demo/tilt.html"];
+
+test("the showcase: on every page, every frame draws, its pictures load, and nothing is fetched from elsewhere", async () => {
+  for (const path of PAGES) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const hosts = new Set();
+    const errors = [];
+    page.on("request", (r) => hosts.add(new URL(r.url()).host));
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("response", (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`));
+    await page.goto(origin + path);
+    await page.waitForFunction(() => customElements.get("device-frame"));
+    const state = await page.evaluate(async () => {
+      const imgs = [...document.images];
+      imgs.forEach((i) => (i.loading = "eager"));
+      await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
+      const frames = [...document.querySelectorAll("device-frame")];
+      return { frames: frames.length, drawn: frames.filter((f) => f.shadowRoot?.querySelector("[part=device]")).length, broken: imgs.filter((i) => i.naturalWidth === 0).length, css: getComputedStyle(document.body).backgroundColor };
+    });
+    assert.ok(state.frames > 0 && state.drawn === state.frames, `${path}: ${JSON.stringify(state)}`);
+    assert.equal(state.broken, 0, `${path}: every picture loads`);
+    assert.notEqual(state.css, "rgba(0, 0, 0, 0)", `${path}: the stylesheet applies`);
+    assert.deepEqual(errors, [], path);
+    assert.deepEqual([...hosts], [new URL(origin).host], path);
+    await page.close();
+  }
+});
+
+test("the showcase: every page's menu leads to pages that exist, and marks the one you are on", async () => {
+  for (const path of PAGES) {
+    const page = await browser.newPage();
+    await page.goto(origin + path);
+    const links = await page.evaluate(() => [...document.querySelectorAll("header.top a")].map((a) => ({ href: a.href, current: a.getAttribute("aria-current") })));
+    for (const { href } of links.filter((l) => l.href.startsWith(origin))) {
+      const r = await page.request.get(href);
+      assert.equal(r.status(), 200, `${path} → ${href}`);
+    }
+    const current = links.filter((l) => l.current === "page").map((l) => new URL(l.href).pathname);
+    if (path !== "/") assert.deepEqual(current, [path], `${path} is marked in its menu`);
+    await page.close();
+  }
+});
+
+test("the showcase: no page scrolls sideways, on a phone or a computer", async () => {
+  for (const [width, mobile] of [[390, true], [1280, false]])
+    for (const path of PAGES) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: mobile, hasTouch: mobile });
+      await page.goto(origin + path);
+      await page.waitForFunction(() => customElements.get("device-frame"));
+      await page.waitForTimeout(200);
+      // Try: a page that scrolls sideways moves.
+      const x = await page.evaluate(() => (window.scrollTo(200, 0), window.scrollX));
+      assert.equal(x, 0, `${path} at ${width}px`);
+      await page.close();
+    }
+});
+
+test("the iPhone page: the finish buttons change every phone on it", async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  const hosts = new Set();
-  page.on("request", (r) => hosts.add(new URL(r.url()).host));
-  await page.goto(`${origin}/index.html`);
+  await page.goto(`${origin}/phone/`);
   await page.waitForFunction(() => customElements.get("device-frame"));
-  const drawn = await page.evaluate(() => [...document.querySelectorAll("device-frame")].every((f) => f.shadowRoot?.querySelector("[part=device]")));
-  assert.ok(drawn);
   await page.locator('[data-finish="purple"]').click();
   const finishes = await page.evaluate(() => [...document.querySelectorAll("device-frame:not([device=window])")].map((f) => f.getAttribute("finish")));
   assert.ok(finishes.length >= 4 && finishes.every((f) => f === "purple"), finishes.join());
   assert.equal(await page.locator('[data-finish="purple"]').getAttribute("aria-pressed"), "true");
-  assert.deepEqual([...hosts], [new URL(origin).host]);
   await page.close();
 });
 
@@ -324,21 +379,29 @@ test("a posed device's shadow falls down the page, whichever way the device is t
   await page.close();
 });
 
-test("the tilt playground: its sliders pose the frames and write the markup to copy", async () => {
+test("the playground: its sliders pose the device chosen, and write the markup to copy", async () => {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${origin}/demo/tilt.html`);
   await page.locator('input[name="--frame-rotate"]').fill("12");
-  const [code, output, transform] = await page.evaluate(() => [
-    document.querySelector("pre code").textContent,
-    document.querySelector("output").value,
-    getComputedStyle(document.querySelector("device-frame").shadowRoot.querySelector("[part=device]")).transform,
-  ]);
+  const read = () => page.evaluate(() => {
+    const shown = [...document.querySelectorAll(".stage device-frame")].find((f) => getComputedStyle(f).display !== "none");
+    return [document.querySelector("pre code").textContent, document.querySelector("output").value, shown.getAttribute("device") || "phone",
+      getComputedStyle(shown.shadowRoot.querySelector("[part=device]")).transform, document.querySelector('[name="--frame-depth"]').disabled];
+  });
+  const [code, output, device, transform, depthOff] = await read();
   assert.deepEqual(errors, []);
   assert.match(code, /--frame-rotate: 12deg/);
   assert.equal(output, "12deg");
+  assert.equal(device, "phone");
   assert.match(transform, /^matrix3d/);
+  assert.equal(depthOff, false);
+  await page.locator('input[value="window"]').check();
+  const [code2, , device2, , depthOff2] = await read();
+  assert.equal(device2, "window", "the window, alone");
+  assert.match(code2, /^<device-frame device="window" style="[^"]*--frame-rotate: 12deg/);
+  assert.equal(depthOff2, true, "a window has no depth to set");
   await page.close();
 });
 

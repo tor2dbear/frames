@@ -184,7 +184,7 @@ test("a title cannot write markup into the frame", async () => {
 });
 
 // The showcase's pages, at frames.tor2dbear.com.
-const PAGES = ["/", "/phone/", "/window/", "/demo/tilt.html"];
+const PAGES = ["/", "/phone/", "/window/", "/detail/", "/demo/tilt.html"];
 
 test("the showcase: on every page, every frame draws, its pictures load, and nothing is fetched from elsewhere", async () => {
   for (const path of PAGES) {
@@ -379,6 +379,32 @@ test("a posed device's shadow falls down the page, whichever way the device is t
   await page.close();
 });
 
+test("a detail shows its crop of the picture, scaled to its width, and nothing else", async () => {
+  // A 786 × 1704 picture; the crop is 393 × 103 from (100, 246): half its width, at 300px wide.
+  const page = await open(`<device-frame device="detail" crop="100 246 393 103" style="--frame-width: 300px">
+      <picture><img src="/demo/screens/phone-light.png" width="786" height="1704" alt="Two places"></picture></device-frame>
+    <device-frame device="detail" style="--frame-width: 200px"><img src="/demo/screens/phone-light.png" alt=""></device-frame>
+    <device-frame device="detail" src="/demo/app.html"><img src="/demo/screens/phone-light.png" width="786" height="1704" alt=""></device-frame>`);
+  await page.waitForFunction(() => [...document.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth));
+  const [a, b, c] = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+    const box = f.shadowRoot.querySelector("[part=screen]").getBoundingClientRect();
+    const img = f.querySelector("img").getBoundingClientRect();
+    return { w: box.width, h: box.height, dx: img.left - box.left, dy: img.top - box.top, iw: img.width, iframe: !!f.shadowRoot.querySelector("iframe"),
+      status: !!f.shadowRoot.querySelector(".status, .bar, .body") };
+  }));
+  const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 1, `${msg}: ${x} vs ${y}`);
+  near(a.w, 300, "the crop's width"); near(a.h, 300 * 103 / 393, "the crop's shape");
+  near(a.iw, 600, "the picture at the crop's scale"); near(a.dx, -100 * 300 / 393, "moved left by x"); near(a.dy, -246 * 300 / 393, "and up by y");
+  assert.equal(a.status, false, "no device drawn round it");
+  // No crop, and no size attributes: the whole picture, from its natural size.
+  near(b.w, 200, "the whole picture's width"); near(b.h, 200 * 1704 / 786, "the whole picture's shape"); near(b.dx, 0, "from its corner");
+  assert.equal(c.iframe, false, "a detail is never a live page");
+  // A new crop applies in place.
+  await page.evaluate(() => document.querySelector("device-frame").setAttribute("crop", "0 0 786 393"));
+  near(await page.evaluate(() => document.querySelector("device-frame").shadowRoot.querySelector("[part=screen]").getBoundingClientRect().height), 150, "the new crop's shape");
+  await page.close();
+});
+
 test("the playground: its sliders pose the device chosen, and write the markup to copy", async () => {
   const page = await browser.newPage();
   const errors = [];
@@ -402,6 +428,12 @@ test("the playground: its sliders pose the device chosen, and write the markup t
   assert.equal(device2, "window", "the window, alone");
   assert.match(code2, /^<device-frame device="window" style="[^"]*--frame-rotate: 12deg/);
   assert.equal(depthOff2, true, "a window has no depth to set");
+  await page.locator('input[value="detail"]').check();
+  const [code3, , device3, transform3, depthOff3] = await read();
+  assert.equal(device3, "detail", "the detail, alone");
+  assert.match(code3, /^<device-frame device="detail" crop="[\d ]+" style="[^"]*--frame-rotate: 12deg/);
+  assert.match(transform3, /^matrix3d/);
+  assert.equal(depthOff3, true, "a detail has no depth to set");
   await page.close();
 });
 

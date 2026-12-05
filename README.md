@@ -1,6 +1,6 @@
 # frames
 
-A phone and a window, as one web component. The frame draws everything that belongs to the
+A phone, a window and a detail, as one web component. The frame draws everything that belongs to the
 device – the bezel, the status bar, the Dynamic Island, the home indicator, a window's title bar –
 so a screenshot holds the page and nothing else, and one picture fits any frame.
 
@@ -19,15 +19,20 @@ so a screenshot holds the page and nothing else, and one picture fits any frame.
 <device-frame device="window" title="Margin">
   <img src="desktop.png" width="2560" height="1600" alt="…">
 </device-frame>
+
+<device-frame device="detail" crop="0 246 786 206">
+  <img src="list-light.png" width="786" height="1704" alt="…">
+</device-frame>
 ```
 
-No build step and no dependencies: one file, for any page. **See it at [frames.tor2dbear.com](https://frames.tor2dbear.com)** (`index.html`), which shows every finish, a few sizes, a live page and a window.
+No build step and no dependencies: one file, for any page. **See it at [frames.tor2dbear.com](https://frames.tor2dbear.com)** (`index.html`), with a page for each device and a playground.
 
 ## The component
 
 | Attribute  | |
 | --- | --- |
-| `device`   | `phone` (default) or `window` |
+| `device`   | `phone` (default), `window` or `detail` (see [A detail](#a-detail)) |
+| `crop`     | a detail's part of the picture: `x y width height`, in the file's pixels |
 | `src`      | a page to show live, instead of the element's children |
 | `viewport` | the live page's size in CSS pixels. A phone's is `393x764`, the screen between the status bar and the home indicator; a window's `1280x800` |
 | `time`     | the status bar's clock, `9:41` by default |
@@ -41,9 +46,10 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 
 | Custom property | |
 | --- | --- |
-| `--frame-width`  | the frame's width: `18rem` for a phone, `100%` for a window. Everything else scales with it |
+| `--frame-width`  | the frame's width: `18rem` for a phone, `100%` for a window, `min(100%, 24rem)` for a detail. Everything else scales with it |
+| `--frame-radius` | a detail's corners; by default they scale with its width |
 | `--frame-shadow` | an extra `box-shadow` behind a flat device, none by default (see [the shadow](#the-shadow)) |
-| `--frame-screen` | the screen behind a live page's status bar |
+| `--frame-screen` | the screen behind a live page's status bar, or behind a detail |
 
 `::part(device)`, `::part(screen)`, `::part(bar)` and `::part(page)` reach inside for anything else.
 
@@ -57,6 +63,29 @@ bar's colour when it uses `currentColor`; `time` sets the clock:
   <svg slot="wifi" viewBox="0 0 12 12" aria-hidden="true">…an RSS icon…</svg>
 </device-frame>
 ```
+
+### A detail
+
+`device="detail"` shows a part of a picture, enlarged, in a rounded rectangle with no device round
+it: for the one thing a whole-device mockup shows too small to read – a button, a line, a number.
+`crop` is the part, `x y width height` in the picture file's own pixels, as an image editor or
+Figma shows them; without it, the whole picture. The detail takes the part's shape and scales it to
+`--frame-width`.
+
+```html
+<device-frame device="detail" crop="0 246 786 206">
+  <picture>
+    <source srcset="list-dark.png" media="(prefers-color-scheme: dark)">
+    <img src="list-light.png" width="786" height="1704" alt="Harbour, high at 06:12, 1.8 m; …">
+  </picture>
+</device-frame>
+```
+
+Use the device's own pictures: light and dark captures of one page have the same size, so one crop
+fits both. A capture is twice the size, so a detail stays sharp up to about twice the size the part
+has on the device. A detail is posed and shadowed like any frame, with a window's lighter shadow and
+no depth. It is always a picture: `src` is ignored. Its alt text should describe the part, not the
+whole screen.
 
 ### Tilted
 
@@ -80,7 +109,7 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-tilt-y` | turns it about its vertical axis: positive faces it to the right |
 | `--frame-skew-x`, `--frame-skew-y` | slants it, as `skewX()` and `skewY()` do |
 | `--frame-perspective` | how far away the eye is: `400cqw`, four times the frame's width, so a small frame tilts like a large one; `none` for no foreshortening |
-| `--frame-depth` | how deep a tilted phone is: `11.5cqw`, an iPhone's depth against its width; `0` for none. A window has no depth |
+| `--frame-depth` | how deep a tilted phone is: `11.5cqw`, an iPhone's depth against its width; `0` for none. A window or a detail has no depth |
 | `--frame-lift` | how far the device stands off the surface its shadow lies on: `0` by default. Higher, and the shadow drops and softens |
 | `--frame-light` | where the light comes from: `0deg`, straight above; positive from the left, so the shadow reaches out to the right, and longer |
 | `--frame-shadow-color` | the shadow's colour and strength: `rgb(0 0 0 / .45)`; `transparent` for none |
@@ -203,7 +232,7 @@ footers and its CDN example.
 
 A few static pages, sharing `site.css` and one menu: the front page (`index.html`: the devices,
 and what every device can do – poses, scroll, shadow, the common attributes, `frames-capture`), a
-page per device (`phone/`, `window/`: what it draws and its own attributes) and the playground
+page per device (`phone/`, `window/`, `detail/`: what it draws and its own attributes) and the playground
 (`demo/tilt.html`, with a choice of device). A new device gets a page of its own, a card on the
 front page and a link in the menu of every page. The footer of every page names the version: bump
 it with `package.json`.

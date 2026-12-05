@@ -8,6 +8,7 @@
 //
 //   <device-frame device="phone" src="/app/"></device-frame>     ← a live page
 //   <device-frame device="window" title="Margin"><img …></device-frame>
+//   <device-frame device="detail" crop="0 246 786 206"><img …></device-frame>  ← a part of a picture
 //
 // The frame draws everything that belongs to the device rather than to the page – the bezel,
 // the status bar, the Dynamic Island, the home indicator, the window's title bar – so a
@@ -15,7 +16,10 @@
 // frame's own width: give the element a width and the rest scales with it.
 //
 // Attributes
-//   device   "phone" (default) or "window"
+//   device   "phone" (default), "window" or "detail": a part of a picture, enlarged, in a rounded
+//            rectangle with no device round it
+//   crop     the detail's part of the picture: "x y width height", in the picture file's own
+//            pixels, as an image editor shows them. The whole picture by default
 //   src      a page to show live in the frame, instead of the element's children
 //   viewport the live page's size in CSS pixels; phone 393x764 by default (the screen between
 //            the status bar and the home indicator), window 1280x800
@@ -37,10 +41,11 @@
 //                           <svg slot="wifi" viewBox="…">…</svg>, drawn in currentColor
 //
 // Custom properties
-//   --frame-width        the element's width (phone 18rem, window 100%)
+//   --frame-width        the element's width (phone 18rem, window 100%, detail up to 24rem)
+//   --frame-radius       a detail's corners: they scale with its width by default
 //   --frame-shadow       an extra box-shadow behind a flat device, none by default; it fades as the
 //                        device is posed. The shadow itself is the cast one below
-//   --frame-screen       the screen behind a live page's status bar (phone)
+//   --frame-screen       the screen behind a live page's status bar (phone), behind a detail
 //   --frame-rotate       turns the device in the page's plane, e.g. -6deg
 //   --frame-tilt-x       tips it about its horizontal axis: positive leans the top away
 //   --frame-tilt-y       turns it about its vertical axis: positive faces it to the right
@@ -48,7 +53,7 @@
 //   --frame-perspective  how far away the eye is from a tilted device: 400cqw, four times the
 //                        frame's width, by default; none for no foreshortening at all
 //   --frame-depth        how deep a tilted phone is, its sides and buttons shown as it turns:
-//                        11.5cqw, an iPhone's, by default; 0 for none. A window has no depth
+//                        11.5cqw, an iPhone's, by default; 0 for none. A window or a detail has none
 //   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
 //   --frame-lift         how far the device stands off the surface its shadow lies on: 0 by
 //                        default, standing on it. Higher, and the shadow drops and softens
@@ -77,6 +82,7 @@ const css = `
   line-height: 0;
 }
 :host([device="window"]) { width: var(--frame-width, 100%); --radius: clamp(0.35rem, 0.9cqw, 0.6rem); }
+:host([device="detail"]) { width: var(--frame-width, min(100%, 24rem)); --radius: var(--frame-radius, clamp(0.4rem, 3.5cqw, 1.1rem)); }
 :host([ink="white"]) { --ink: #fff; }
 @media (prefers-color-scheme: dark) {
   :host { --frame-screen: #000; }
@@ -169,8 +175,8 @@ const css = `
 .flat, .cast { position: absolute; inset: 0; pointer-events: none; }
 .flat { border-radius: var(--radius); box-shadow: var(--frame-shadow, none); opacity: calc(1 - var(--posed)); }
 .cast { --c: var(--frame-shadow-color, rgb(0 0 0 / .45)); }
-/* A window is a picture of a screen, not an object on a desk: a lighter shadow. */
-:host([device="window"]) .cast { opacity: .6; }
+/* A window is a picture of a screen, not an object on a desk: a lighter shadow. So is a detail. */
+:host([device="window"]) .cast, :host([device="detail"]) .cast { opacity: .6; }
 .cast i { position: absolute; left: 50%; top: calc(50% + var(--base-y) + var(--lift)); }
 .cast .reach {
   width: calc(var(--base-w) * (1.1 + 0.2 * var(--lean)) * var(--spread));
@@ -435,7 +441,7 @@ const css = `
 }
 @media (prefers-color-scheme: dark) {
   .bar { background: #262624; color: #a9a59e; }
-  .window { box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
+  .window, .detail { box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
 }
 /* Three neutral dots: a window, without claiming to be any one system's. */
 .dots { position: absolute; left: clamp(0.5rem, 1.2cqw, 0.8rem); top: 50%; display: flex; gap: clamp(0.25rem, 0.6cqw, 0.4rem); transform: translateY(-50%); }
@@ -443,6 +449,30 @@ const css = `
 .view { position: relative; overflow: hidden; }
 .view > slot:not([name])::slotted(*) { display: block !important; width: 100% !important; height: auto; }
 .window .live { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+
+/* ——— Detail ———
+   A part of a picture, enlarged: crop="x y w h" in the file's pixels. The box takes the part's
+   shape, and the picture is laid out at the box's scale and moved so the part fills it – all in
+   percentages of the box, so it scales with --frame-width. The numbers come from the script: the
+   crop, and the picture's own size (--iw, --ih). */
+.detail {
+  position: relative;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--frame-screen);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .12);
+  isolation: isolate;
+}
+.crop { --x: 0; --y: 0; --w: 1; --h: 1; --iw: 1; --ih: 1; position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
+.crop > slot::slotted(*) {
+  position: absolute !important;
+  display: block !important;
+  max-width: none !important;
+  left: calc(var(--x) / var(--w) * -100%);
+  top: calc(var(--y) / var(--h) * -100%);
+  width: calc(var(--iw) / var(--w) * 100%) !important;
+  height: calc(var(--ih) / var(--h) * 100%) !important;
+}
 `;
 
 // iOS's own shapes: four bars, a fan of three wedges, a battery with its cap. Each is the fallback
@@ -489,7 +519,7 @@ try {
 } catch {} // already registered, by another copy of this file
 
 export class DeviceFrame extends HTMLElement {
-  static observedAttributes = ["device", "src", "viewport", "time", "title"];
+  static observedAttributes = ["device", "src", "viewport", "time", "title", "crop"];
 
   constructor() {
     super();
@@ -525,17 +555,21 @@ export class DeviceFrame extends HTMLElement {
       if (bar) bar.textContent = after || "";
       const live = root.querySelector(".live");
       if (live) live.title = after || "Live page";
+    } else if (name === "crop") {
+      this.measure();
     } else {
       this.render();
     }
   }
 
   get device() {
-    return this.getAttribute("device") === "window" ? "window" : "phone";
+    const d = this.getAttribute("device");
+    return d === "window" || d === "detail" ? d : "phone";
   }
 
   render() {
-    const src = this.getAttribute("src");
+    // A detail is a part of a picture: no live page.
+    const src = this.device === "detail" ? null : this.getAttribute("src");
     const title = this.getAttribute("title") || "";
     const vp = size(this.getAttribute("viewport"), this.device === "phone" ? { w: PHONE.w, h: PHONE.h - PHONE.top - PHONE.bottom } : { w: 1280, h: 800 });
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
@@ -556,6 +590,8 @@ export class DeviceFrame extends HTMLElement {
               </div>
             </div>
           </div>`
+        : this.device === "detail"
+        ? `<div class="detail" part="device"><div class="crop" part="screen"><slot></slot></div></div>`
         : `<div class="window" part="device">
             <div class="bar" part="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${escape(title)}</span></div>
             <div class="view" part="screen" ${src ? `style="aspect-ratio: ${vp.w} / ${vp.h}"` : ""}>${live}</div>
@@ -563,10 +599,30 @@ export class DeviceFrame extends HTMLElement {
       `</div>`;
     this.resize.disconnect();
     this.resize.observe(this.shadowRoot.querySelector("[part=device]"));
+    if (this.device === "detail") {
+      this.shadowRoot.querySelector("slot").addEventListener("slotchange", () => this.measure());
+      this.measure();
+    }
     if (src) {
       this.viewportWidth = vp.w;
       this.resize.observe(this.shadowRoot.querySelector(".screen, .view"));
     }
+  }
+
+  // The detail's numbers: the crop, and the picture's own size – its natural size once it has loaded,
+  // its width and height attributes until then. A picture whose dark and light files differ in size
+  // would need a crop each; captures of one page have the same size.
+  measure() {
+    const crop = this.shadowRoot.querySelector(".crop");
+    if (!crop) return;
+    const img = this.querySelector("img");
+    if (img && !img.complete) img.addEventListener("load", () => this.measure(), { once: true });
+    const iw = (img && (img.naturalWidth || +img.getAttribute("width"))) || 0;
+    const ih = (img && (img.naturalHeight || +img.getAttribute("height"))) || 0;
+    if (!iw || !ih) return;
+    const c = (this.getAttribute("crop") || "").trim().split(/[\s,]+/).map(Number);
+    const [x, y, w, h] = c.length === 4 && c.every(Number.isFinite) && c[2] > 0 && c[3] > 0 ? c : [0, 0, iw, ih];
+    for (const [k, v] of Object.entries({ x, y, w, h, iw, ih })) crop.style.setProperty(`--${k}`, v);
   }
 
   // The live page keeps its own viewport; only its picture is scaled to the screen.
@@ -578,7 +634,10 @@ export class DeviceFrame extends HTMLElement {
   // The device's height, untransformed, for the pose to keep a tilted device within its size.
   fit() {
     const device = this.shadowRoot.querySelector("[part=device]");
-    if (device) this.shadowRoot.querySelector(".stage").style.setProperty("--device-h", getComputedStyle(device).height);
+    // A hidden frame has no height ("auto"), which would make the pose invalid until it is shown and
+    // measured again: it keeps the default until then.
+    const h = device && getComputedStyle(device).height;
+    if (h && h.endsWith("px")) this.shadowRoot.querySelector(".stage").style.setProperty("--device-h", h);
     const frame = this.shadowRoot.querySelector(".live");
     const box = this.shadowRoot.querySelector(".screen, .view");
     if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) / this.viewportWidth})`;

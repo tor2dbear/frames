@@ -10,5 +10,7 @@ wrangler.jsonc
 README.md
 LICENSE
 .gitignore
-scripts
 CHANGELOG.md
+.shared
+AGENTS.md
+CLAUDE.md

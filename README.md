@@ -223,10 +223,12 @@ Plans live as pucks in [`roadmap/`](roadmap/) and show up on the board at
 
 ## Releases
 
-`package.json`'s `version` is the version. A merge to `main` that raises it is tagged and released
-by CI after the deploy, with that version's notes from [`CHANGELOG.md`](CHANGELOG.md); add them
-under a new `## [X.Y.Z]` heading in the same pull request, and raise the version in the showcase's
-footers and its CDN example.
+`package.json`'s `version` is the version. Changes go under `## [Unreleased]` in
+[`CHANGELOG.md`](CHANGELOG.md); a release is a pull request of its own that moves them under a new
+`## [X.Y.Z]` heading, raises the version, and raises it in the showcase's footers and its CDN
+example. A merge to `main` that raises it is tagged and released by CI after the deploy, with that
+version's notes. The rules are the shared ones of the tor2dbear repos, vendored in
+[`.shared/`](.shared/AGENTS.md) – see [`AGENTS.md`](AGENTS.md).
 
 ## The showcase
 

@@ -1,7 +1,8 @@
-// The notes for one version, out of CHANGELOG.md: everything under "## [X.Y.Z]" up to
-// the next version heading. CI hands this to `gh release create`.
+// The notes for one version, out of a Keep a Changelog file: everything under "## [X.Y.Z]" up
+// to the next version heading or the reference links. The release workflow hands this to
+// `gh release create`.
 //
-//   node scripts/release-notes.mjs 0.5.0 [CHANGELOG.md]
+//   node release-notes.mjs 0.5.0 [CHANGELOG.md]
 import { readFileSync, realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 

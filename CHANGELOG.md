@@ -8,6 +8,10 @@ notes from this file.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-05
+
+An iPad: an 11-inch iPad Pro, standing or lying, measured from Apple's dimensional drawing (#11).
+
 ### Added
 - `device="tablet"`: an 11-inch iPad Pro, `orientation="portrait"` or `"landscape"`, with its camera in
   the bezel, the date in its status bar (`date`), and depth and buttons when tilted.
@@ -53,7 +57,8 @@ Tilted mockups: a frame can turn, tilt and slant, and still look like one object
 The first version: a phone and a window as one web component, `<device-frame>`, and
 `frames-capture` for the pictures, with a showcase at frames.tor2dbear.com.
 
-[Unreleased]: https://github.com/tor2dbear/frames/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/tor2dbear/frames/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/tor2dbear/frames/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/tor2dbear/frames/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tor2dbear/frames/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/tor2dbear/frames/releases/tag/v0.1.0

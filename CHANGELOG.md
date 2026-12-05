@@ -8,6 +8,11 @@ notes from this file.
 
 ## [Unreleased]
 
+### Added
+- `device="detail"`: a part of a picture, enlarged, in a rounded rectangle with no device round it.
+  `crop="x y width height"` in the file's pixels; `--frame-radius`. Posed and shadowed like any frame.
+- The showcase has a page per device, `/detail/` among them, and the playground a choice of device.
+
 ## [0.2.0] — 2026-12-05
 
 Tilted mockups: a frame can turn, tilt and slant, and still look like one object (#4).

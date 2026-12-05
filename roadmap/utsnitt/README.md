@@ -1,6 +1,6 @@
 ---
 title: "A detail: part of a screenshot, enlarged, without the device"
-status: next
+status: now
 tags: [component]
 updated: 2026-12-05
 order: 1
@@ -31,7 +31,12 @@ stand alone.
 - **Live pages (`src`):** left out; a crop of a live page would load it a second time.
 - **Accessibility:** the picture's alt text should describe the detail, not the whole screen.
 
+## In this change
+`device="detail"` with `crop`, `--frame-radius`, a page on the showcase (`/detail/`), a card on the
+front page, the playground, README, tests. Corners scale with the width; a thin border like the
+window's, and the window's lighter shadow.
+
+![Detail page](detail.jpg) ![Detail page, phone, dark](detail-mobile-dark.jpg)
+
 ## Open questions
-- The corner radius: fixed, scaled with the width, or `--frame-radius`?
-- A thin border, like the window's, or only the shadow?
 - Where is it needed first? Not known yet.

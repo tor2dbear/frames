@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detail – frames</title>
+<meta name="description" content="A detail: a part of a screenshot, enlarged, in a rounded rectangle with no device round it – posed and shadowed like any frame.">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0e" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../frames.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../">frames</a>
+  <nav aria-label="Pages">
+    <a href="../phone/">iPhone</a>
+    <a href="../window/">Window</a>
+    <a href="./" aria-current="page">Detail</a>
+    <a href="../demo/tilt.html">Playground</a>
+    <a href="https://github.com/tor2dbear/frames">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>Detail</h1>
+      <p class="lede"><code>device="detail"</code>: a part of a screenshot, enlarged, in a rounded rectangle with no device round it. For the one thing a whole-device mockup shows too small to read.</p>
+    </div>
+    <device-frame device="detail" crop="0 246 786 206" tilt="left" style="--frame-width: min(24rem, 85vw)">
+      <picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Two places and their tides: Harbour, high at 06:12, 1.8 m; North pier, high at 06:20, 1.7 m."></picture>
+    </device-frame>
+  </section>
+
+  <section>
+    <h2>A part of a picture</h2>
+    <p><code>crop</code> is the part: <code>x y width height</code>, in the picture file's own pixels, as an image editor or Figma shows them. The detail takes the part's shape and scales it to its width. Without <code>crop</code> it shows the whole picture.</p>
+    <p>Use the same picture as the device's, light and dark: captures of one page have the same layout, so one crop fits both. A capture is twice the size, so a detail stays sharp up to about twice the size it has on the device.</p>
+    <pre><code>&lt;device-frame device="detail" crop="0 246 786 206"&gt;
+  &lt;picture&gt;
+    &lt;source srcset="list-dark.png" media="(prefers-color-scheme: dark)"&gt;
+    &lt;img src="list-light.png" width="786" height="1704" alt="Harbour, high at 06:12, 1.8 m; …"&gt;
+  &lt;/picture&gt;
+&lt;/device-frame&gt;</code></pre>
+    <div class="poses">
+      <figure>
+        <device-frame device="detail" crop="0 246 786 206" style="--frame-width: min(20rem, 85vw)"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Harbour and North pier, with their tides." loading="lazy"></picture></device-frame>
+        <figcaption><code>crop="0 246 786 206"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="detail" crop="0 1560 786 90" style="--frame-width: min(20rem, 85vw)"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="The tab bar: Today, Week, Places." loading="lazy"></picture></device-frame>
+        <figcaption><code>crop="0 1560 786 90"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="detail" crop="0 0 786 1704" style="--frame-width: 7rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="The whole screen of Tides." loading="lazy"></picture></device-frame>
+        <figcaption>no <code>crop</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Next to the device</h2>
+    <p>A detail stands on its own, so it can sit anywhere next to a mockup – or instead of one.</p>
+    <div class="poses" style="align-items: center">
+      <device-frame device="detail" crop="0 450 786 412" tilt="right" style="--frame-width: min(24rem, 80vw)"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Lighthouse, Seal rock, Old quay and Ferry slip, with their tides." loading="lazy"></picture></device-frame>
+      <device-frame tilt="left" style="--frame-width: 11rem"><picture><source srcset="../demo/screens/phone-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/phone-light.png" width="786" height="1704" alt="Tides on a phone." loading="lazy"></picture></device-frame>
+    </div>
+  </section>
+
+  <section>
+    <h2>From a window</h2>
+    <p>Any picture: here a part of a desktop capture, 2560 × 1600.</p>
+    <div class="poses">
+      <figure>
+        <device-frame device="detail" crop="640 0 1280 440" style="--frame-width: min(24rem, 85vw); --frame-tilt-x: 20deg"><picture><source srcset="../demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/window-light.png" width="2560" height="1600" alt="The first rows of Tides on a computer." loading="lazy"></picture></device-frame>
+        <figcaption><code>crop="640 0 1280 440"</code>, <code>--frame-tilt-x: 20deg</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="attributes">
+    <h2>The detail's attributes</h2>
+    <p>With <a href="../#attributes">those for every device</a>, but <code>src</code>: a detail is always a picture.</p>
+    <table>
+      <tr><th><code>device</code></th><td><code>detail</code></td></tr>
+      <tr><th><code>crop</code></th><td>the part of the picture: <code>x y width height</code> in the file's pixels; the whole picture by default</td></tr>
+      <tr><th><code>--frame-width</code></th><td><code>min(100%, 24rem)</code> by default</td></tr>
+      <tr><th><code>--frame-radius</code></th><td>the corners; by default they scale with the width</td></tr>
+      <tr><th><code>--frame-screen</code></th><td>the background behind the picture</td></tr>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <span>frames v0.2.0 · MIT</span>
+  <a href="https://github.com/tor2dbear/frames">github.com/tor2dbear/frames</a>
+</footer>
+</body>
+</html>

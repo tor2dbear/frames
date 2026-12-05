@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Window – frames</title>
+<meta name="description" content="A window frame for screenshots and live pages: as wide as its container, with a title bar that keeps to its size.">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0e" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../frames.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../">frames</a>
+  <nav aria-label="Pages">
+    <a href="../phone/">iPhone</a>
+    <a href="./" aria-current="page">Window</a>
+    <a href="../demo/tilt.html">Playground</a>
+    <a href="https://github.com/tor2dbear/frames">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section>
+    <h1>Window</h1>
+    <p class="lede"><code>device="window"</code>: a window on a computer, as wide as its container. Three neutral dots and a title, without claiming to be any one system's.</p>
+    <div style="margin-top: 2.5rem">
+      <device-frame device="window" title="Tides">
+        <picture><source srcset="../demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/window-light.png" width="2560" height="1600" alt="Tides in a window on a computer."></picture>
+      </device-frame>
+    </div>
+  </section>
+
+  <section>
+    <h2>A screenshot</h2>
+    <p>Put a picture inside, at the window's viewport and twice the size: <code>frames-capture</code> takes one at 1280 × 800 by default. The window takes the picture's height.</p>
+    <pre><code>&lt;device-frame device="window" title="Tides"&gt;
+  &lt;picture&gt;
+    &lt;source srcset="desktop-dark.png" media="(prefers-color-scheme: dark)"&gt;
+    &lt;img src="desktop-light.png" width="2560" height="1600" alt="…"&gt;
+  &lt;/picture&gt;
+&lt;/device-frame&gt;</code></pre>
+  </section>
+
+  <section>
+    <h2>The title bar</h2>
+    <p><code>title</code> names the window. The title bar keeps to the window's size: as it is on a wide window, and smaller on a narrow one, so it never crowds the page.</p>
+    <div class="sizes">
+      <figure>
+        <device-frame device="window" title="Tides" style="--frame-width: min(26rem, 85vw)"><picture><source srcset="../demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/window-light.png" width="2560" height="1600" alt="Tides in a window 26rem wide." loading="lazy"></picture></device-frame>
+        <figcaption>26rem</figcaption>
+      </figure>
+      <figure>
+        <device-frame device="window" title="Tides" style="--frame-width: min(16rem, 85vw)"><picture><source srcset="../demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/window-light.png" width="2560" height="1600" alt="Tides in a window 16rem wide." loading="lazy"></picture></device-frame>
+        <figcaption>16rem</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Live</h2>
+    <p><code>src</code> instead of a picture: the page itself, laid out at the window's viewport, <code>1280x800</code> by default, and scaled to the frame. The window keeps the viewport's shape.</p>
+    <pre><code>&lt;device-frame device="window" src="/app/" viewport="1280x800" title="The app, live"&gt;&lt;/device-frame&gt;</code></pre>
+    <div style="margin-top: 2rem">
+      <device-frame device="window" src="../demo/app.html" viewport="1280x800" title="Tides, live"></device-frame>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tilted</h2>
+    <p>A window can be posed like any device, with <a href="../#tilted">the same attributes</a>. It has no depth – a window on a screen is a picture, not an object – and a lighter shadow.</p>
+    <div class="poses">
+      <figure style="width: min(30rem, 100%)">
+        <device-frame device="window" title="Tides" style="--frame-tilt-y: 18deg; --frame-tilt-x: 8deg; --frame-rotate: -2deg"><picture><source srcset="../demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/window-light.png" width="2560" height="1600" alt="Tides in a window turned to the right." loading="lazy"></picture></device-frame>
+        <figcaption><code>--frame-tilt-y: 18deg; --frame-tilt-x: 8deg</code></figcaption>
+      </figure>
+      <figure style="width: min(30rem, 100%)">
+        <device-frame device="window" title="Tides" tilt="back"><picture><source srcset="../demo/screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/window-light.png" width="2560" height="1600" alt="Tides in a window leaning back." loading="lazy"></picture></device-frame>
+        <figcaption><code>tilt="back"</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="attributes">
+    <h2>The window's attributes</h2>
+    <p>With <a href="../#attributes">those for every device</a>.</p>
+    <table>
+      <tr><th><code>device</code></th><td><code>window</code></td></tr>
+      <tr><th><code>title</code></th><td>the window's title, and a live page's accessible name</td></tr>
+      <tr><th><code>viewport</code></th><td>a live page's size, <code>1280x800</code> by default</td></tr>
+      <tr><th><code>--frame-width</code></th><td><code>100%</code> by default: as wide as its container</td></tr>
+      <tr><th><code>--frame-screen</code></th><td>the background behind a live page</td></tr>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <span>frames v0.2.0 · MIT</span>
+  <a href="https://github.com/tor2dbear/frames">github.com/tor2dbear/frames</a>
+</footer>
+</body>
+</html>

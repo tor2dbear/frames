@@ -196,11 +196,19 @@ Plans live as pucks in [`roadmap/`](roadmap/) and show up on the board at
 
 `package.json`'s `version` is the version. A merge to `main` that raises it is tagged and released
 by CI after the deploy, with that version's notes from [`CHANGELOG.md`](CHANGELOG.md); add them
-under a new `## [X.Y.Z]` heading in the same pull request.
+under a new `## [X.Y.Z]` heading in the same pull request, and raise the version in the showcase's
+footers and its CDN example.
 
 ## The showcase
 
-`index.html` at the repo root, deployed to frames.tor2dbear.com by `.github/workflows/test.yml`
+A few static pages, sharing `site.css` and one menu: the front page (`index.html`: the devices,
+and what every device can do – poses, scroll, shadow, the common attributes, `frames-capture`), a
+page per device (`phone/`, `window/`: what it draws and its own attributes) and the playground
+(`demo/tilt.html`, with a choice of device). A new device gets a page of its own, a card on the
+front page and a link in the menu of every page. The footer of every page names the version: bump
+it with `package.json`.
+
+The pages are deployed to frames.tor2dbear.com by `.github/workflows/test.yml`
 on a push to `main`, once the tests pass (`wrangler.jsonc`; `.assetsignore` keeps the tests and
 the tooling out of what is served). The repo needs the secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`; without them the deploy says so and skips. Locally: any static server at

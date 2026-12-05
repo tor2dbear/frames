@@ -5,7 +5,7 @@ device – the bezel, the status bar, the Dynamic Island, the home indicator, a 
 so a screenshot holds the page and nothing else, and one picture fits any frame.
 
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/tor2dbear/frames@v0.2.0/frames.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/gh/tor2dbear/frames@v0.3.0/frames.js"></script>
 
 <device-frame>
   <picture>

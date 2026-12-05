@@ -8,10 +8,18 @@ notes from this file.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-05
+
+A detail: a part of a screenshot, enlarged, with no device round it (#8); and a showcase page per
+device (#7).
+
 ### Added
 - `device="detail"`: a part of a picture, enlarged, in a rounded rectangle with no device round it.
   `crop="x y width height"` in the file's pixels; `--frame-radius`. Posed and shadowed like any frame.
 - The showcase has a page per device, `/detail/` among them, and the playground a choice of device.
+
+### Fixed
+- A frame measured while hidden (`display: none`) keeps a valid pose until it is shown.
 
 ## [0.2.0] — 2026-12-05
 
@@ -39,6 +47,7 @@ Tilted mockups: a frame can turn, tilt and slant, and still look like one object
 The first version: a phone and a window as one web component, `<device-frame>`, and
 `frames-capture` for the pictures, with a showcase at frames.tor2dbear.com.
 
-[Unreleased]: https://github.com/tor2dbear/frames/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/tor2dbear/frames/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tor2dbear/frames/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tor2dbear/frames/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/tor2dbear/frames/releases/tag/v0.1.0

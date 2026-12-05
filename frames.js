@@ -634,7 +634,10 @@ export class DeviceFrame extends HTMLElement {
   // The device's height, untransformed, for the pose to keep a tilted device within its size.
   fit() {
     const device = this.shadowRoot.querySelector("[part=device]");
-    if (device) this.shadowRoot.querySelector(".stage").style.setProperty("--device-h", getComputedStyle(device).height);
+    // A hidden frame has no height ("auto"), which would make the pose invalid until it is shown and
+    // measured again: it keeps the default until then.
+    const h = device && getComputedStyle(device).height;
+    if (h && h.endsWith("px")) this.shadowRoot.querySelector(".stage").style.setProperty("--device-h", h);
     const frame = this.shadowRoot.querySelector(".live");
     const box = this.shadowRoot.querySelector(".screen, .view");
     if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) / this.viewportWidth})`;

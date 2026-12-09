@@ -149,6 +149,23 @@ test("a window has a title bar with its title, and a live window keeps its viewp
   await page.close();
 });
 
+test("a window's and a detail's edge is --frame-edge, and unset it is the 12 % hairline it was", async () => {
+  const edge = (page, i, part) => page.evaluate(([i, part]) => getComputedStyle(document.querySelectorAll("device-frame")[i].shadowRoot.querySelector(part)).boxShadow, [i, part]);
+  const html = `<device-frame device="window"><img src="/demo/screens/window-light.png" width="2560" height="1600" alt=""></device-frame>
+    <device-frame device="window" style="--frame-edge: rgb(0 0 0 / .05)"><img src="/demo/screens/window-light.png" width="2560" height="1600" alt=""></device-frame>
+    <device-frame device="detail" crop="0 0 400 300" style="--frame-edge: transparent"><img src="/demo/screens/window-light.png" width="2560" height="1600" alt=""></device-frame>`;
+  const page = await open(html);
+  assert.match(await edge(page, 0, ".window"), /rgba\(0, 0, 0, 0\.12\) 0px 0px 0px 1px/, "unset: as it was");
+  assert.match(await edge(page, 1, ".window"), /rgba\(0, 0, 0, 0\.05\) 0px 0px 0px 1px/, "set: the page's");
+  assert.match(await edge(page, 2, ".detail"), /rgba\(0, 0, 0, 0\) 0px 0px 0px 1px/, "a detail too, and none is none");
+  await page.close();
+  const dark = await open(html, { colorScheme: "dark" });
+  assert.match(await edge(dark, 0, ".window"), /rgba\(255, 255, 255, 0\.12\) 0px 0px 0px 1px/, "unset in dark: as it was");
+  assert.match(await edge(dark, 1, ".window"), /rgba\(0, 0, 0, 0\.05\) 0px 0px 0px 1px/, "set: the page's, in dark as well");
+  assert.match(await edge(dark, 2, ".detail"), /rgba\(0, 0, 0, 0\) 0px 0px 0px 1px/, "a detail's, in dark as well");
+  await dark.close();
+});
+
 test("a live page's address is used as written, not encoded a second time", async () => {
   const page = await open(`<device-frame src="/demo/app.html?next=a%2Fb&amp;q=1"></device-frame>`);
   assert.equal(

@@ -138,6 +138,7 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-lift` | how far the device stands off the surface its shadow lies on: `0` by default. Higher, and the shadow drops and softens |
 | `--frame-light` | where the light comes from: `0deg`, straight above; positive from the left, so the shadow reaches out to the right, and longer |
 | `--frame-shadow-color` | the shadow's colour and strength: `rgb(0 0 0 / .45)`; `transparent` for none |
+| `--frame-edge` | the hairline round a window or a detail: `rgb(0 0 0 / .12)` in light and `rgb(255 255 255 / .12)` in dark; `transparent` for none. A value you set is used in both: set it inside your own `prefers-color-scheme` query for one each |
 
 Only the device moves. The element keeps its place and size in the page, so nothing around it
 shifts. A tilt never makes the device larger: it is moved back until its nearest corner lies in

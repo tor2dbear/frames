@@ -8,6 +8,9 @@ notes from this file.
 
 ## [Unreleased]
 
+### Added
+- **`--frame-edge`** sets the hairline round a window or a detail – lighter, darker or none – where it was fixed at 12 %. Unset, nothing changes.
+
 ## [0.4.0] — 2026-12-05
 
 An iPad: an 11-inch iPad Pro, standing or lying, measured from Apple's dimensional drawing (#11).

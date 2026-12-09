@@ -65,6 +65,8 @@
 //   --frame-light        where the light comes from: 0deg, straight above, by default; positive
 //                        from the left, so the shadow reaches out to the right, longer
 //   --frame-shadow-color the shadow's colour and strength: rgb(0 0 0 / .45); transparent for none
+//   --frame-edge         the hairline round a window or a detail: rgb(0 0 0 / .12) in light and
+//                        rgb(255 255 255 / .12) in dark by default; transparent for none
 //
 // A pose moves only the picture of the device: the element keeps its place and size in the page,
 // and a live page inside is laid out and scaled exactly as it is when flat.
@@ -478,7 +480,7 @@ const css = `
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--frame-screen);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .12);
+  box-shadow: 0 0 0 1px var(--frame-edge, rgb(0 0 0 / .12));
 }
 /* The title bar follows the window's width between two sizes: as it always was from about 1100px
    wide, down to about 60 % of that for a narrow one, so it does not crowd a small window. */
@@ -495,7 +497,7 @@ const css = `
 }
 @media (prefers-color-scheme: dark) {
   .bar { background: #262624; color: #a9a59e; }
-  .window, .detail { box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
+  .window, .detail { box-shadow: 0 0 0 1px var(--frame-edge, rgb(255 255 255 / .12)); }
 }
 /* Three neutral dots: a window, without claiming to be any one system's. */
 .dots { position: absolute; left: clamp(0.5rem, 1.2cqw, 0.8rem); top: 50%; display: flex; gap: clamp(0.25rem, 0.6cqw, 0.4rem); transform: translateY(-50%); }
@@ -514,7 +516,7 @@ const css = `
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--frame-screen);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / .12);
+  box-shadow: 0 0 0 1px var(--frame-edge, rgb(0 0 0 / .12));
   isolation: isolate;
 }
 .crop { --x: 0; --y: 0; --w: 1; --h: 1; --iw: 1; --ih: 1; position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }

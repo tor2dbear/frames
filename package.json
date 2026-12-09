@@ -1,6 +1,6 @@
 {
   "name": "frames",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Device frames for screenshots and live pages: a phone and a window, as one web component.",
   "type": "module",
   "main": "frames.js",

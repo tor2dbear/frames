@@ -162,6 +162,7 @@ test("a window's and a detail's edge is --frame-edge, and unset it is the 12 % h
   const dark = await open(html, { colorScheme: "dark" });
   assert.match(await edge(dark, 0, ".window"), /rgba\(255, 255, 255, 0\.12\) 0px 0px 0px 1px/, "unset in dark: as it was");
   assert.match(await edge(dark, 1, ".window"), /rgba\(0, 0, 0, 0\.05\) 0px 0px 0px 1px/, "set: the page's, in dark as well");
+  assert.match(await edge(dark, 2, ".detail"), /rgba\(0, 0, 0, 0\) 0px 0px 0px 1px/, "a detail's, in dark as well");
   await dark.close();
 });
 

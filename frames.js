@@ -66,7 +66,8 @@
 //                        from the left, so the shadow reaches out to the right, longer
 //   --frame-shadow-color the shadow's colour and strength: rgb(0 0 0 / .45); transparent for none
 //   --frame-edge         the hairline round a window or a detail: rgb(0 0 0 / .12) in light and
-//                        rgb(255 255 255 / .12) in dark by default; transparent for none
+//                        rgb(255 255 255 / .12) in dark by default; transparent for none. A value
+//                        set is used in both: set it in a prefers-color-scheme query for one each
 //
 // A pose moves only the picture of the device: the element keeps its place and size in the page,
 // and a live page inside is laid out and scaled exactly as it is when flat.

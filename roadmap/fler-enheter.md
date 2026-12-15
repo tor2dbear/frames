@@ -27,5 +27,7 @@ The phone now takes its geometry from the same custom properties (`--sw`, `--sh`
 
 ![iPad page](fler-enheter/tablet.jpg) ![iPad page, phone, dark](fler-enheter/tablet-mobile-dark.jpg)
 
-Left out, each a puck of its own: the browser window ([browser-window](browser-window.md)), and an
-iPad layout for the demo app ([demo-ipad-layout](demo-ipad-layout.md)).
+Left out: an iPad layout for the demo app, a puck of its own
+([demo-ipad-layout](demo-ipad-layout.md)). The browser window with an address bar went to a puck
+of its own ([browser-window](browser-window.md)) and was then cancelled: the window already shows a
+site.

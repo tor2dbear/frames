@@ -1,14 +1,17 @@
 ---
-title: "More devices: a tablet, then a browser window"
-status: now
+title: "More devices: a tablet"
+status: done
 tags: [component]
-updated: 2026-12-05
+issue: https://github.com/tor2dbear/frames/pull/11
+updated: 2026-12-15
 ---
 
 ## Goal
 Show a tablet layout or a site as it looks in a browser, not only a phone and a generic window.
 
-## In this change: the tablet
+## Delivered: the tablet
+In tor2dbear/frames#11, released in 0.4.0.
+
 `device="tablet"`, an 11-inch iPad Pro, standing or lying (`orientation="landscape"`):
 - 834 × 1210 points, after Apple's dimensional drawing: screen corners of about 6 mm (31 points),
   concentric with the body's, a bezel of 8.7 mm with the front camera on the long side.
@@ -24,10 +27,5 @@ The phone now takes its geometry from the same custom properties (`--sw`, `--sh`
 
 ![iPad page](fler-enheter/tablet.jpg) ![iPad page, phone, dark](fler-enheter/tablet-mobile-dark.jpg)
 
-## Next: the browser window
-- `device="browser"`: the window with an address bar showing the page's address. The address
-  belongs to the frame, not the screenshot.
-
-## Open questions
-- Which page needs the browser window first?
-- iPadOS 18 puts an app's tab bar at the top: should the demo app have an iPad layout of its own?
+Left out, each a puck of its own: the browser window ([browser-window](browser-window.md)), and an
+iPad layout for the demo app ([demo-ipad-layout](demo-ipad-layout.md)).

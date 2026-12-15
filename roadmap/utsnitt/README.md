@@ -1,8 +1,9 @@
 ---
 title: "A detail: part of a screenshot, enlarged, without the device"
-status: now
+status: done
 tags: [component]
-updated: 2026-12-05
+issue: https://github.com/tor2dbear/frames/pull/8
+updated: 2026-12-15
 order: 1
 ---
 
@@ -31,12 +32,16 @@ stand alone.
 - **Live pages (`src`):** left out; a crop of a live page would load it a second time.
 - **Accessibility:** the picture's alt text should describe the detail, not the whole screen.
 
-## In this change
-`device="detail"` with `crop`, `--frame-radius`, a page on the showcase (`/detail/`), a card on the
-front page, the playground, README, tests. Corners scale with the width; a thin border like the
-window's, and the window's lighter shadow.
+## Delivered
+In tor2dbear/frames#8, released in 0.3.0: `device="detail"` with `crop`, `--frame-radius`, a page on
+the showcase (`/detail/`), a card on the front page, the playground, README, tests. Corners scale
+with the width; a thin border like the window's, and the window's lighter shadow. Since 0.5.0
+(#16), `--frame-edge` sets that border – lighter, darker or none.
+
+Left out on purpose: live pages (`src`), which a crop would load a second time; and a zoom that
+points at its spot on a device, which was the first idea – a detail stands on its own instead.
 
 ![Detail page](detail.jpg) ![Detail page, phone, dark](detail-mobile-dark.jpg)
 
 ## Open questions
-- Where is it needed first? Not known yet.
+- Where is it needed first? Not known yet: no page uses one so far.

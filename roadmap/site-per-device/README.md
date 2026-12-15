@@ -1,8 +1,9 @@
 ---
 title: "The showcase, a page per device"
-status: now
+status: done
 tags: [site]
-updated: 2026-12-05
+issue: https://github.com/tor2dbear/frames/pull/7
+updated: 2026-12-15
 order: 6
 ---
 
@@ -11,7 +12,9 @@ frames will get more devices: a tablet, a browser window with an address bar. On
 hold them all. The showcase gets a front page for what every device shares and a page for each
 device, so a new one is a new page, a card and a menu link – not a longer page.
 
-## In this change
+## Delivered
+In tor2dbear/frames#7. Screenshots in this folder.
+
 - **Front page** (`/`): the hero, a card per device, and what every device can do: the poses,
   `scroll`, the shadow, the attributes for every device, `frames-capture`.
 - **`/phone/`**: the finishes, a screenshot at three sizes, a live page, the status bar (clock,
@@ -29,6 +32,8 @@ Front page, iPhone, window, playground; front page and iPhone on a phone in dark
 ![Front page](home.jpg) ![iPhone](phone.jpg) ![Window](window.jpg) ![Playground](playground.jpg)
 ![Front page, phone, dark](home-mobile-dark.jpg) ![iPhone, phone, dark](phone-mobile-dark.jpg)
 
-## Next
-- A tablet or a browser window gets `/<device>/`, a card and a menu link.
-- Possibly a page per feature (the shadow, scroll) if the front page grows long.
+Since then, the detail (#8) and the iPad (#11) each got their page, card and menu link the same
+way; the front page's cards are a 2 × 2 grid.
+
+Left out on purpose: a page per feature (the shadow, scroll). The front page holds them for now; it
+can be split if it grows long.

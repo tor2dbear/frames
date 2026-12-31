@@ -12,8 +12,10 @@
 //     shots: [{
 //       name: "list",                     // → list-light.png, list-dark.png
 //       url: "/app/#/all",
-//       device: "phone",                  // or "tablet", "window"
+//       device: "phone",                  // or "tablet", "duo", "window"
 //       orientation: "landscape",         // tablet only: 834x1210 standing, 1210x834 lying
+//       screen: "outer",                  // duo only: the inner screen, 890x626, by default; the
+//                                         // outer one, 466x678, for a closed Duo
 //       viewport: "1280x800",             // window only; a phone is 393x852
 //       themes: ["light", "dark"],
 //       prepare: async (page, { theme }) => { … }   // set the page up before the picture
@@ -24,7 +26,8 @@
 // the system's insets – which a desktop browser reports as 0 – put into the page's CSS, so the
 // content sits below the status bar and above the home indicator. The status bar itself is not
 // in the picture: <device-frame> draws it, in the visitor's theme. A tablet shot is the same on an
-// 11-inch iPad Pro, with its smaller status bar and home indicator.
+// 11-inch iPad Pro, with its smaller status bar and home indicator; a Duo shot, on either of an
+// iPhone Duo's screens.
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFile, mkdir, stat } from "node:fs/promises";
@@ -33,6 +36,10 @@ import { pathToFileURL } from "node:url";
 
 export const PHONE = { width: 393, height: 852, insets: { top: 59, right: 0, bottom: 34, left: 0 } };
 export const TABLET = { width: 834, height: 1210, insets: { top: 24, right: 0, bottom: 20, left: 0 } };
+export const DUO = {
+  inner: { width: 890, height: 626, insets: { top: 62, right: 0, bottom: 20, left: 0 } },
+  outer: { width: 466, height: 678, insets: { top: 54, right: 0, bottom: 34, left: 0 } },
+};
 export const WINDOW = { width: 1280, height: 800 };
 
 // env(safe-area-inset-*) as the device would answer it, in any stylesheet or inline style.
@@ -98,8 +105,8 @@ export async function capture(config, { cwd = process.cwd() } = {}) {
       for (const theme of shot.themes || ["light", "dark"]) {
         const device = shot.device || "phone";
         // A handheld: the page as on the device, with its insets.
-        const phone = device === "phone" || device === "tablet";
-        const hand = device === "tablet" ? TABLET : PHONE;
+        const phone = device === "phone" || device === "tablet" || device === "duo";
+        const hand = device === "tablet" ? TABLET : device === "duo" ? DUO[shot.screen === "outer" ? "outer" : "inner"] : PHONE;
         const lying = device === "tablet" && shot.orientation === "landscape";
         const [w, h] = phone ? (lying ? [hand.height, hand.width] : [hand.width, hand.height]) : (shot.viewport || `${WINDOW.width}x${WINDOW.height}`).split("x").map(Number);
         const page = await browser.newPage({

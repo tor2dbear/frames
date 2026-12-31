@@ -1,0 +1,33 @@
+---
+title: "An iPhone Duo: open, half-folded, closed"
+status: done
+tags: [component]
+updated: 2026-12-31
+---
+
+## Goal
+Show an app on Apple's foldable, the iPhone Duo, as people see it: open, half-folded like a book,
+or closed – and at an angle, like every other device.
+
+## Delivered
+`device="duo"`, measured from Apple's dimensional drawing of the iPhone Duo:
+- **Open**, 164.6 × 117.8 mm: the inner screen, 890 × 626 points (2670 × 1878 pixels at @3x), in a
+  3.45 mm bezel with corners of about 8 mm, across two halves on a hinge down the middle; its
+  Dynamic Island on the right half, over the under-display camera.
+- **Half** (`fold="half"`, or `--frame-fold` for any angle): each half turns about the hinge by
+  half of the fold, with its own sides, a crease that deepens and light that differs per half.
+- **Closed**, 84.1 mm wide: the outer screen, 466 × 678 points, 4.13 mm from the hinge on the left,
+  with its Dynamic Island near the top right; `slot="cover"` for its picture, the inner one if none.
+- Buttons from the drawing on the right half: volume on the top, the side button and Camera
+  Control on the right side. Depth 5.2 mm open, 11.3 mm closed.
+- `frames-capture`: `device: "duo"`, inner or `screen: "outer"`, with their insets.
+- The showcase: `/duo/`, a card, the menu, the playground with a fold slider.
+
+Left out on purpose: a live page on an open Duo (it would need the page twice, one per half); the
+camera bump and the back; a fold driven by scrolling. The demo app has no layout for the inner
+screen's width – see [demo-ipad-layout](../demo-ipad-layout.md).
+
+![Duo page](duo.jpg) ![Duo page, phone, dark](duo-mobile-dark.jpg)
+
+## Open questions
+- `scroll="fold"`, opening the Duo as it comes up the page?

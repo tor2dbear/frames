@@ -25,6 +25,7 @@
   .stage device-frame[device="window"] { --frame-width: min(34rem, 90vw); }
   .stage device-frame:not([device]) { --frame-width: 13rem; }
   .stage device-frame[device="tablet"] { --frame-width: min(28rem, 90vw); }
+  .stage device-frame[device="duo"] { --frame-width: min(30rem, 90vw); }
   .stage device-frame[device="detail"] { --frame-width: min(24rem, 90vw); }
   /* The device not chosen. On the element, outside: :host's own display would win over [hidden]. */
   .stage device-frame.off { display: none; }
@@ -36,6 +37,7 @@
   <nav aria-label="Pages">
     <a href="../phone/">iPhone</a>
     <a href="../tablet/">iPad</a>
+    <a href="../duo/">Duo</a>
     <a href="../window/">Window</a>
     <a href="../detail/">Detail</a>
     <a href="tilt.html" aria-current="page">Playground</a>
@@ -50,6 +52,7 @@
     <div class="devices-choice" role="radiogroup" aria-label="Device">
       <label><input type="radio" name="device" value="phone" checked> iPhone</label>
       <label><input type="radio" name="device" value="tablet"> iPad</label>
+      <label><input type="radio" name="device" value="duo"> Duo</label>
       <label><input type="radio" name="device" value="window"> Window</label>
       <label><input type="radio" name="device" value="detail"> Detail</label>
     </div>
@@ -62,6 +65,7 @@
       <label>--frame-perspective <output></output><input type="range" name="--frame-perspective" min="100" max="1000" step="50" value="400" data-unit="cqw"></label>
       <label>--frame-depth <output></output><input type="range" name="--frame-depth" min="0" max="30" step="0.1" value="11.5" data-unit="cqw"></label>
       <label>--frame-lift <output></output><input type="range" name="--frame-lift" min="0" max="6" step="0.25" value="0" data-unit="rem"></label>
+      <label>--frame-fold <output></output><input type="range" name="--frame-fold" min="60" max="180" value="180" data-unit="deg"></label>
       <label>--frame-light <output></output><input type="range" name="--frame-light" min="-60" max="60" value="0" data-unit="deg"></label>
     </form>
     <pre><code></code></pre>
@@ -72,6 +76,9 @@
     </device-frame>
     <device-frame device="tablet" orientation="landscape" class="off">
       <picture><source srcset="screens/tablet-landscape-dark.png" media="(prefers-color-scheme: dark)"><img src="screens/tablet-landscape-light.png" width="2420" height="1668" alt="Tides on an iPad, lying."></picture>
+    </device-frame>
+    <device-frame device="duo" class="off">
+      <picture><source srcset="screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo."></picture>
     </device-frame>
     <device-frame device="window" title="Tides" class="off">
       <picture><source srcset="screens/window-dark.png" media="(prefers-color-scheme: dark)"><img src="screens/window-light.png" width="2560" height="1600" alt="Tides in a window."></picture>
@@ -93,22 +100,23 @@
   const code = document.querySelector("pre code");
   const frames = [...stage.querySelectorAll("device-frame")];
   const device = () => document.querySelector("[name=device]:checked").value;
-  const DEPTH = { phone: "11.5", tablet: "2.1" };
+  const DEPTH = { phone: "11.5", tablet: "2.1", duo: "3.2" };
   function update() {
     const chosen = device();
     // Only a phone and a tablet have depth.
-    const flat = chosen !== "phone" && chosen !== "tablet";
+    const flat = chosen !== "phone" && chosen !== "tablet" && chosen !== "duo";
     for (const f of frames) f.classList.toggle("off", (f.getAttribute("device") || "phone") !== chosen);
     const set = [];
     for (const input of form.querySelectorAll("input")) {
-      input.disabled = flat && input.name === "--frame-depth";
+      // Only the Duo folds.
+      input.disabled = (flat && input.name === "--frame-depth") || (chosen !== "duo" && input.name === "--frame-fold");
       const value = input.value + input.dataset.unit;
       input.previousElementSibling.value = value;
       stage.style.setProperty(input.name, value);
-      const neutral = { "--frame-perspective": "400cqw", "--frame-depth": `${DEPTH[chosen]}cqw`, "--frame-lift": "0rem" }[input.name] || "0deg";
+      const neutral = { "--frame-fold": "180deg", "--frame-perspective": "400cqw", "--frame-depth": `${DEPTH[chosen]}cqw`, "--frame-lift": "0rem" }[input.name] || "0deg";
       if (value !== neutral && !input.disabled) set.push(`${input.name}: ${value}`);
     }
-    const attrs = { phone: "", tablet: ' device="tablet" orientation="landscape"', window: ' device="window"', detail: ' device="detail" crop="0 246 786 206"' }[chosen] + (set.length ? ` style="${set.join("; ")}"` : "");
+    const attrs = { phone: "", tablet: ' device="tablet" orientation="landscape"', duo: ' device="duo"', window: ' device="window"', detail: ' device="detail" crop="0 246 786 206"' }[chosen] + (set.length ? ` style="${set.join("; ")}"` : "");
     code.textContent = `<device-frame${attrs}>`;
   }
   form.addEventListener("input", update);

@@ -201,7 +201,7 @@ test("a title cannot write markup into the frame", async () => {
 });
 
 // The showcase's pages, at frames.tor2dbear.com.
-const PAGES = ["/", "/phone/", "/tablet/", "/window/", "/detail/", "/demo/tilt.html"];
+const PAGES = ["/", "/phone/", "/tablet/", "/duo/", "/window/", "/detail/", "/demo/tilt.html"];
 
 test("the showcase: on every page, every frame draws, its pictures load, and nothing is fetched from elsewhere", async () => {
   for (const path of PAGES) {
@@ -434,6 +434,81 @@ test("a tablet is an iPad, standing or lying: its screen, status bar, camera, bu
   await page.close();
 });
 
+test("a Duo folds: open across two halves, half-folded like a book, or closed on its outer screen", async () => {
+  const inner = '<img src="/demo/screens/duo-light.png" width="1780" height="1252" alt="Tides, open">';
+  const page = await open(`<device-frame device="duo" style="--frame-width: 929px">${inner}</device-frame>
+    <device-frame device="duo" fold="half" src="/demo/app.html">${inner}</device-frame>
+    <device-frame device="duo" style="--frame-fold: 120deg">${inner}</device-frame>
+    <device-frame device="duo" fold="closed" style="--frame-width: 508px">${inner}<img slot="cover" src="/demo/screens/duo-outer-light.png" width="932" height="1356" alt="Tides, closed"></device-frame>
+    <device-frame device="duo" fold="closed">${inner}</device-frame>
+    <device-frame device="duo" fold="closed" src="/demo/app.html"></device-frame>`, { viewport: { width: 1400, height: 2400 } });
+  await page.waitForFunction(() => [...document.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth));
+  const parts = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
+    const r = f.shadowRoot, box = (q) => r.querySelector(q)?.getBoundingClientRect(), device = box("[part=device]");
+    const leaf = (q) => r.querySelector(q) && getComputedStyle(r.querySelector(q)).transform;
+    const half = r.querySelector(".leaf.r .half");
+    return {
+      w: device.width, h: device.height, leaves: r.querySelectorAll(".leaf").length,
+      l: leaf(".leaf.l"), rt: leaf(".leaf.r"),
+      bg: half && getComputedStyle(half).backgroundImage, src: f.querySelector("img")?.currentSrc,
+      island: box(".island"), screen: box(".screen") || box(".leaf.r .half"),
+      shown: [...(r.querySelector(".screen slot")?.assignedElements({ flatten: true }) || [])].map((e) => e.alt),
+      // The picture the closed screen shows: it fills the screen, a plain <img> as much as a <picture>.
+      fills: (() => {
+        const scr = box(".screen"), img = [...(r.querySelector(".screen slot")?.assignedElements({ flatten: true }) || [])][0];
+        if (!scr || !img) return null;
+        const b = img.getBoundingClientRect();
+        return [b.left - scr.left, b.top - scr.top, b.width - scr.width, b.height - scr.height].every((d) => Math.abs(d) < 0.5);
+      })(),
+      halves: [...r.querySelectorAll(".half")].map((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]),
+      hinge: device.left + device.width / 2,
+      iframe: r.querySelector("iframe") && [r.querySelector("iframe").width, r.querySelector("iframe").height],
+      sides: r.querySelectorAll(".body i").length,
+    };
+  }));
+  const [open_, half, some, closed, bare, live] = parts;
+  const near = (x, y, msg, d = 0.5) => assert.ok(Math.abs(x - y) < d, `${msg}: ${x} vs ${y}`);
+  // Open: 929 × 665 points, a point a pixel here; two halves, flat, each with the picture.
+  near(open_.w, 929, "open, its width"); near(open_.h, 665, "and its height");
+  assert.equal(open_.leaves, 2);
+  assert.ok(open_.l === "none" || /^matrix(3d)?\(1, 0, 0, 1|^matrix3d\(1, 0, 0, 0, 0, 1/.test(open_.l), `flat: ${open_.l}`);
+  assert.ok(open_.bg.includes(open_.src), "the picture in each half");
+  assert.ok(open_.island.left > open_.hinge, "the island right of the hinge");
+  // Each half shows its half of the picture: 445 × 626 points, the picture 200 % wide across them.
+  for (const [w, h] of open_.halves) { near(w, 445, "a half's width"); near(h, 626, "a half's height"); }
+  // Half: each half turned 45 degrees about the hinge, the other way from the other; no live page.
+  const turn = (m) => Math.round(Math.acos(+m.match(/^matrix3d\(([^,]+)/)[1]) * 180 / Math.PI);
+  assert.equal(turn(half.l), 45); assert.equal(turn(half.rt), 45);
+  assert.notEqual(half.l, half.rt);
+  assert.equal(half.iframe, null, "an open Duo is a picture");
+  assert.equal(turn(some.l), 30, "--frame-fold: 120deg turns each half 30 degrees");
+  assert.equal(open_.sides, 2 * (3 + 2 * 9), "each half's sides: three straight, two corners");
+  // Closed: 508 × 711 points with the hinge's wider bezel, the outer screen, its island near the top right.
+  near(closed.w, 508); near(closed.h, 508 * 711.2 / 507.6, "closed, its shape", 1);
+  near(closed.screen.width / closed.screen.height, 466 / 678, "the outer screen", 0.005);
+  assert.ok((closed.island.left + closed.island.right) / 2 - closed.screen.left > closed.screen.width * 0.75, "the island near the top right");
+  assert.deepEqual(closed.shown, ["Tides, closed"], "the cover picture");
+  assert.deepEqual(bare.shown, ["Tides, open"], "or the inner one, without a cover");
+  assert.equal(closed.fills, true, "a plain <img> as the cover fills the outer screen");
+  assert.equal(bare.fills, true, "and so does the inner one, without a cover");
+  assert.deepEqual(live.iframe, ["466", "590"], "closed, a live page at the outer screen's size");
+  await page.close();
+});
+
+test("the Duo's own custom properties do not come in from the page to other devices", async () => {
+  const markup = `<device-frame tilt="left" style="--frame-width: 300px">${IMG}</device-frame>`;
+  const read = (page) => page.evaluate(() => {
+    const r = document.querySelector("device-frame").shadowRoot;
+    return [getComputedStyle(r.querySelector("[part=device]")).transform, r.querySelector(".island").getBoundingClientRect().left, getComputedStyle(r.querySelector(".bezel")).paddingLeft];
+  });
+  const plain = await open(markup);
+  const before = await read(plain);
+  await plain.close();
+  const page = await open(`<style>body { --leaf: 1px; --bz-x: 20; --island-left: 0px; }</style>${markup}`);
+  assert.deepEqual(await read(page), before, "a phone's pose, island and bezel stay as they are");
+  await page.close();
+});
+
 test("a detail shows its crop of the picture, scaled to its width, and nothing else", async () => {
   // A 786 × 1704 picture; the crop is 393 × 103 from (100, 246): half its width, at 300px wide.
   const page = await open(`<device-frame device="detail" crop="100 246 393 103" style="--frame-width: 300px">
@@ -496,6 +571,12 @@ test("the playground: its sliders pose the device chosen, and write the markup t
   assert.equal(depthOff4, false, "an iPad has depth");
   assert.equal(await page.locator('input[name="--frame-depth"]').inputValue(), "2.1", "an iPad's own");
   assert.doesNotMatch(code4, /--frame-depth/, "its own depth is not written out");
+  assert.equal(await page.locator('input[name="--frame-fold"]').isDisabled(), true, "only the Duo folds");
+  await page.locator('input[value="duo"]').check();
+  await page.locator('input[name="--frame-fold"]').fill("100");
+  const [code5, , device5] = await read();
+  assert.equal(device5, "duo", "the Duo, alone");
+  assert.match(code5, /^<device-frame device="duo" style="[^"]*--frame-fold: 100deg/);
   await page.close();
 });
 

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone Duo – frames</title>
+<meta name="description" content="An iPhone Duo frame, open, half-folded or closed, from Apple's dimensional drawing: the inner screen across its two halves, the outer screen, the hinge and the buttons.">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0e" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../site.css">
+<script type="module" src="../frames.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../">frames</a>
+  <nav aria-label="Pages">
+    <a href="../phone/">iPhone</a>
+    <a href="../tablet/">iPad</a>
+    <a href="./" aria-current="page">Duo</a>
+    <a href="../window/">Window</a>
+    <a href="../detail/">Detail</a>
+    <a href="../demo/tilt.html">Playground</a>
+    <a href="https://github.com/tor2dbear/frames">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <h1>iPhone Duo</h1>
+      <p class="lede"><code>device="duo"</code>: Apple's foldable, open, half-folded or closed, measured from its dimensional drawing. Open, the inner screen runs across both halves; closed, the outer screen shows, with the hinge on its left.</p>
+      <div class="finishes" role="group" aria-label="Finish">
+        <button type="button" data-finish="black" aria-pressed="true" style="--hi:#6e6e73;--mid:#3a3a3d;--lo:#1c1c1e"><i></i>Night Sky</button>
+        <button type="button" data-finish="white" aria-pressed="false" style="--hi:#f6f4f0;--mid:#dcd9d3;--lo:#b0aca5"><i></i>Star White</button>
+      </div>
+    </div>
+    <device-frame device="duo" fold="half" style="--frame-width: min(30rem, 90vw); --frame-tilt-x: 12deg">
+      <picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides, a made-up app, on an iPhone Duo folded halfway, standing open like a book."></picture>
+    </device-frame>
+  </section>
+
+  <section>
+    <h2>Open, half, closed</h2>
+    <p><code>fold</code> is the Duo's state: <code>open</code> (the default), <code>half</code> or <code>closed</code>. One picture for the inner screen, and one with <code>slot="cover"</code> for the outer screen; without a cover, a closed Duo shows the inner picture.</p>
+    <pre><code>&lt;device-frame device="duo" fold="half"&gt;
+  &lt;img src="inner.png" width="1780" height="1252" alt="…"&gt;
+  &lt;img slot="cover" src="outer.png" width="932" height="1356" alt="…"&gt;
+&lt;/device-frame&gt;</code></pre>
+    <div class="poses">
+      <figure>
+        <device-frame device="duo" style="--frame-width: min(24rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo, open." loading="lazy"></picture></device-frame>
+        <figcaption><code>fold="open"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="duo" fold="half" style="--frame-width: min(24rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo, folded halfway." loading="lazy"></picture></device-frame>
+        <figcaption><code>fold="half"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="duo" fold="closed" style="--frame-width: min(12rem, 60vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="" loading="lazy"></picture><picture slot="cover"><source srcset="../demo/screens/duo-outer-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-outer-light.png" width="932" height="1356" alt="Tides on an iPhone Duo, closed, on its outer screen." loading="lazy"></picture></device-frame>
+        <figcaption><code>fold="closed"</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>At an angle</h2>
+    <p>The poses, the scroll and the shadow are <a href="../#tilted">the same for every device</a>, and <code>--frame-fold</code> sets how far it is open: <code>180deg</code> flat, <code>90deg</code> with <code>fold="half"</code>.</p>
+    <div class="poses">
+      <figure>
+        <device-frame device="duo" fold="half" tilt="left" style="--frame-width: min(22rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo folded halfway, turned to the left." loading="lazy"></picture></device-frame>
+        <figcaption><code>fold="half" tilt="left"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="duo" style="--frame-width: min(22rem, 85vw); --frame-fold: 140deg; --frame-tilt-x: 30deg"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo, a little folded, lying back." loading="lazy"></picture></device-frame>
+        <figcaption><code>--frame-fold: 140deg</code>, tipped back</figcaption>
+      </figure>
+      <figure>
+        <device-frame device="duo" tilt="back" style="--frame-width: min(22rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo, open, leaning back." loading="lazy"></picture></device-frame>
+        <figcaption><code>tilt="back"</code></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="duo" fold="closed" tilt="right" style="--frame-width: min(11rem, 60vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="" loading="lazy"></picture><picture slot="cover"><source srcset="../demo/screens/duo-outer-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-outer-light.png" width="932" height="1356" alt="Tides on an iPhone Duo, closed, turned to the right." loading="lazy"></picture></device-frame>
+        <figcaption><code>fold="closed" tilt="right"</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="attributes">
+    <h2>The Duo's attributes</h2>
+    <p>With <a href="../#attributes">those for every device</a>.</p>
+    <table>
+      <tr><th><code>device</code></th><td><code>duo</code></td></tr>
+      <tr><th><code>fold</code></th><td><code>open</code> (default), <code>half</code> or <code>closed</code></td></tr>
+      <tr><th><code>slot="cover"</code></th><td>the outer screen's picture, for a closed Duo</td></tr>
+      <tr><th><code>finish</code></th><td>the titanium: <code>black</code> (default, Night Sky) or <code>white</code> (Star White)</td></tr>
+      <tr><th><code>time</code>, <code>ink</code>, <code>glare</code></th><td>as the iPhone's</td></tr>
+      <tr><th><code>src</code>, <code>viewport</code></th><td>a live page, on a closed Duo only: <code>466x590</code> by default</td></tr>
+      <tr><th><code>--frame-fold</code></th><td>how far it is open: <code>180deg</code> flat, <code>90deg</code> half</td></tr>
+      <tr><th><code>--frame-width</code></th><td><code>min(100%, 36rem)</code> open, <code>min(100%, 21rem)</code> closed, by default</td></tr>
+      <tr><th><code>--frame-depth</code></th><td>how deep each half is, a Duo's by default; <code>0</code> for none</td></tr>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <span>frames v0.5.0 · MIT</span>
+  <a href="https://github.com/tor2dbear/frames">github.com/tor2dbear/frames</a>
+</footer>
+
+<script>
+  // One finish for every Duo on the page.
+  const buttons = [...document.querySelectorAll("[data-finish]")];
+  for (const b of buttons) {
+    b.addEventListener("click", () => {
+      for (const o of buttons) o.setAttribute("aria-pressed", String(o === b));
+      for (const f of document.querySelectorAll("device-frame[device=duo]")) f.setAttribute("finish", b.dataset.finish);
+    });
+  }
+</script>
+</body>
+</html>

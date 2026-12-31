@@ -8,6 +8,14 @@ notes from this file.
 
 ## [Unreleased]
 
+### Added
+- `device="duo"`: an iPhone Duo, Apple's foldable, after its dimensional drawing. `fold="open"`,
+  `"half"` or `"closed"`, and `--frame-fold` for any angle; the inner screen across both halves,
+  the outer screen with `slot="cover"`, and depth, buttons and the poses at every fold.
+- `frames-capture` takes Duo shots: `device: "duo"`, its inner screen or, with `screen: "outer"`, its
+  outer one.
+- The showcase has a Duo page, `/duo/`, and the playground a Duo with a fold slider.
+
 ## [0.5.0] — 2026-12-09
 
 The edge round a window or a detail can be set (#16).

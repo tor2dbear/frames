@@ -23,7 +23,8 @@ or closed – and at an angle, like every other device.
   and Wi-Fi in a ring, as Apple's pictures show it.
 - Buttons from the drawing on the right half: volume on the top, the side button and Camera
   Control on the right side. Depth 5.2 mm open, 11.3 mm closed.
-- `frames-capture`: `device: "duo"`, inner or `screen: "outer"`, with their insets.
+- `frames-capture`: `device: "duo"`, inner or `screen: "outer"`; on either, a strip of 85 points down
+  the right for the status column, and nothing across the top or bottom.
 - The showcase: `/duo/`, a card, the menu, the playground with a fold slider.
 
 Left out on purpose: a live page on an open Duo (it would need the page twice, one per half); the

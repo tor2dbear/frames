@@ -123,7 +123,8 @@ Open, the picture is drawn in each half from the one the page shows – the dark
 while the element's own stays in the page, unseen, for its alt text. It must be an `<img>` or a
 `<picture>` directly in the element, and not use `sizes="auto"`: unseen, it would pick the
 smallest source. A live page (`src`) is for a
-closed Duo only: an open one would need it twice.
+closed Duo only: an open one would need it twice. It is laid out out of the strip down the right,
+381 × 678 by default.
 
 ### A detail
 
@@ -274,8 +275,10 @@ the bottom) in every stylesheet and inline style while the picture is taken. The
 below the status bar and above the home indicator, and the status bar itself is left to the
 frame. **A tablet shot** is the same on an 11-inch iPad Pro: 834 × 1210, or 1210 × 834 with
 `orientation: "landscape"`, with 24 at the top and 20 at the bottom. **A Duo shot** is its inner
-screen, 890 × 626 with 24 at the top and 20 at the bottom, or with `screen: "outer"` its outer one,
-466 × 678 with 64 – below the camera – and 20.
+screen, 890 × 626, or with `screen: "outer"` its outer one, 466 × 678 – on either, nothing across
+the top or bottom and 85 down the right, where the Duo keeps its status column, so a page that uses
+`env(safe-area-inset-right)` stays out from under it. A picture taken some other way should leave
+that strip empty too.
 
 ## Tests
 

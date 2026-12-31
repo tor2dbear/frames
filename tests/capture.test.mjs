@@ -112,7 +112,7 @@ test("a tablet shot is 834 × 1210 standing and 1210 × 834 lying, with an iPad'
 test("a Duo shot is its inner screen, 890 × 626, or its outer one, 466 × 678, with its insets", async () => {
   const out = mkdtempSync(join(tmpdir(), "frames-"));
   const tops = [];
-  const prepare = async (page) => tops.push(await page.evaluate(() => getComputedStyle(document.querySelector("header")).paddingTop));
+  const prepare = async (page) => tops.push(await page.evaluate(() => [getComputedStyle(document.querySelector("header")).paddingTop, getComputedStyle(document.documentElement).paddingRight]));
   const files = await capture(
     {
       out,
@@ -131,5 +131,5 @@ test("a Duo shot is its inner screen, 890 × 626, or its outer one, 466 × 678, 
   };
   assert.deepEqual(size(files[0]), [1780, 1252]);
   assert.deepEqual(size(files[1]), [932, 1356]);
-  assert.deepEqual(tops, ["36px", "76px"], "24, and 64 below the camera, plus the page's own 12");
+  assert.deepEqual(tops, [["12px", "85px"], ["12px", "85px"]], "nothing across the top, 85 down the right, on either screen");
 });

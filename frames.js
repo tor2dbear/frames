@@ -89,8 +89,10 @@ const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 // near the top right. The inner screen's camera is under the glass, unseen. The right
 // half stays put; the left one folds over it.
 const DUO = {
-  inner: { w: 890, h: 626, bezel: 19.5, radius: 48, top: 24, bottom: 20 },
-  outer: { w: 466, h: 678, bezel: 16.6, hinge: 8.4, radius: 48, top: 64, bottom: 20 },
+  // No status bar across the top and no home indicator: the system keeps a strip down the right,
+  // 85 points wide, for its status column, and a page stays out of it.
+  inner: { w: 890, h: 626, bezel: 19.5, radius: 48, top: 0, bottom: 0, right: 85 },
+  outer: { w: 466, h: 678, bezel: 16.6, hinge: 8.4, radius: 48, top: 0, bottom: 0, right: 85 },
 };
 
 const css = `
@@ -814,7 +816,7 @@ export class DeviceFrame extends HTMLElement {
     const closed = duo && this.fold === "closed", opened = duo && !closed;
     const handheld = this.device === "phone" || tablet || closed;
     const geo = tablet ? (this.orientation === "landscape" ? { ...TABLET, w: TABLET.h, h: TABLET.w } : TABLET) : closed ? DUO.outer : PHONE;
-    const vp = size(this.getAttribute("viewport"), handheld ? { w: geo.w, h: geo.h - geo.top - geo.bottom } : { w: 1280, h: 800 });
+    const vp = size(this.getAttribute("viewport"), handheld ? { w: geo.w - (geo.right || 0), h: geo.h - geo.top - geo.bottom } : { w: 1280, h: 800 });
     const kind = tablet ? this.orientation : closed ? "duoClosed" : "phone";
     const time = escape(this.getAttribute("time") || "9:41");
     // Closed, the Duo shows a picture of its own for the outer screen, or else the inner one's.
@@ -873,6 +875,8 @@ export class DeviceFrame extends HTMLElement {
     }
     if (src) {
       this.viewportWidth = vp.w;
+      // A live page on a closed Duo keeps out of the strip down the right, as it would on the device.
+      this.liveShare = handheld && geo.right ? (geo.w - geo.right) / geo.w : 1;
       this.resize.observe(this.shadowRoot.querySelector(".screen, .view"));
     }
   }
@@ -923,7 +927,7 @@ export class DeviceFrame extends HTMLElement {
     if (h && h.endsWith("px")) this.shadowRoot.querySelector(".stage").style.setProperty("--device-h", h);
     const frame = this.shadowRoot.querySelector(".live");
     const box = this.shadowRoot.querySelector(".screen, .view");
-    if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) / this.viewportWidth})`;
+    if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) * (this.liveShare || 1) / this.viewportWidth})`;
   }
 }
 

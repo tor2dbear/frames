@@ -524,6 +524,12 @@ const css = `
    own pictures of the Duo. */
 :host([device="duo"]) { --col-time: 35; --col-ring: 73; }
 :host([device="duo"][fold="closed"]) { --col-time: 90; --col-ring: 126; --island-w: 36; --island-h: 36; --island-top: 27; --island-left: calc((466 - 52) * var(--u)); }
+/* Closed, the Duo is square at its hinge, on the left: a band of the metal, 2.5 mm, then 1.6 mm of
+   black, and the screen's corners there nearly square. Only its right side is rounded. */
+:host([device="duo"][fold="closed"]) .phone { padding-left: calc(15 * var(--u)); border-radius: calc(1.5 * var(--u)) var(--radius) var(--radius) calc(1.5 * var(--u)); }
+:host([device="duo"][fold="closed"]) .bezel { padding-left: calc((var(--bz) + var(--bz-x) - 15) * var(--u)); border-radius: calc(1 * var(--u)) calc((var(--sr) + var(--bz) - 2.2) * var(--u)) calc((var(--sr) + var(--bz) - 2.2) * var(--u)) calc(1 * var(--u)); }
+:host([device="duo"][fold="closed"]) .screen { border-radius: calc(3 * var(--u)) calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) calc(3 * var(--u)); }
+:host([device="duo"][fold="closed"]) .flat { border-radius: 0 var(--radius) var(--radius) 0; }
 :host([device="duo"]) .time { left: auto; right: calc(52 * var(--u)); width: auto; transform: translateX(50%); top: calc((var(--col-time) - 8) * var(--u)); font-size: calc(16 * var(--u)); }
 :host([device="duo"]) .icons {
   left: auto;
@@ -571,11 +577,11 @@ const css = `
 }
 .leaf.l .half { border-radius: calc(var(--sr) * var(--u)) 0 0 calc(var(--sr) * var(--u)); background-position: 0 0; }
 .leaf.r .half { border-radius: 0 calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) 0; background-position: 100% 0; }
-/* The crease, and the light: the glass dips a little at the hinge, more as it folds, and each half
-   is lit by the way it faces – the left one from the light, the right one away from it. */
+/* The crease: the glass dips into a soft shade at the hinge, the same on both sides, wider and
+   deeper as it folds – a gradient, never a step between the halves. */
 .half::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.leaf.l .half::after { background: linear-gradient(to left, rgb(0 0 0 / calc(.025 + .25 * sin(var(--leaf)))), transparent calc(1% + 9% * sin(var(--leaf)))), rgb(255 255 255 / calc(.06 * sin(var(--leaf)))); }
-.leaf.r .half::after { background: linear-gradient(to right, rgb(0 0 0 / calc(.025 + .25 * sin(var(--leaf)))), transparent calc(1% + 9% * sin(var(--leaf)))), rgb(0 0 0 / calc(.12 * sin(var(--leaf)))); }
+.leaf.l .half::after { background: linear-gradient(to left, rgb(0 0 0 / calc(.03 + .16 * sin(var(--leaf)))) 0, rgb(0 0 0 / calc(.012 + .07 * sin(var(--leaf)))) 10%, rgb(0 0 0 / calc(.03 * sin(var(--leaf)))) 28%, transparent 55%); }
+.leaf.r .half::after { background: linear-gradient(to right, rgb(0 0 0 / calc(.03 + .16 * sin(var(--leaf)))) 0, rgb(0 0 0 / calc(.012 + .07 * sin(var(--leaf)))) 10%, rgb(0 0 0 / calc(.03 * sin(var(--leaf)))) 28%, transparent 55%); }
 /* No home indicator: the Duo has none, on either screen. */
 :host([device="duo"]) .home { display: none; }
 /* The picture itself, unseen: it stays in the page for its alt text and its theme. */
@@ -682,9 +688,10 @@ const sides = ({ w, h, bezel, radius }) => {
   return out.join("");
 };
 // One half of the open Duo: rounded only on its outer side; the hinge side is shut by the other half.
-const leafSides = (outer) => {
-  // Eighteen facets a corner, not nine: a folded half shows its corners nearly edge-on.
-  const { w, h, bezel, radius } = DUO.inner, W = w / 2 + bezel, H = h + 2 * bezel, R = radius + bezel, N = 18, step = 90 / N;
+// A shape rounded on one side only, its other side straight: one open half of the Duo, or the closed
+// Duo, square at its hinge. `hinge` adds a strip on the straight side, which the closed Duo shows.
+const roundedOn = (outer, W, H, R, N, hinge = false) => {
+  const step = 90 / N;
   const strip = (x, y, len, a) => `<i style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--len:${len.toFixed(2)};--a:${a}deg"></i>`;
   const left = outer === "l";
   const ox = left ? R : W - R; // the corners' centres, at the outer side
@@ -693,6 +700,7 @@ const leafSides = (outer) => {
     strip(left ? (R + W) / 2 : (W - R) / 2, H, W - R + 1, 90),
     strip(left ? 0 : W, H / 2, H - 2 * R + 2, left ? 180 : 0),
   ];
+  if (hinge) out.push(strip(left ? W : 0, H / 2, H, left ? 0 : 180));
   const corners = left ? [[ox, H - R, 90], [ox, R, 180]] : [[ox, R, -90], [ox, H - R, 0]];
   const chord = 2 * R * Math.sin((step / 2) * Math.PI / 180), mid = R * Math.cos((step / 2) * Math.PI / 180);
   for (const [cx, cy, from] of corners)
@@ -704,9 +712,14 @@ const leafSides = (outer) => {
     }
   return out.join("");
 };
+// Eighteen facets a corner, not nine: a folded half shows its corners nearly edge-on.
+const leafSides = (outer) => {
+  const { w, h, bezel, radius } = DUO.inner;
+  return roundedOn(outer, w / 2 + bezel, h + 2 * bezel, radius + bezel, 18);
+};
 const SIDES = {
   phone: sides(PHONE),
-  duoClosed: sides({ ...DUO.outer, w: DUO.outer.w + DUO.outer.hinge }),
+  duoClosed: roundedOn("r", DUO.outer.w + DUO.outer.hinge + 2 * DUO.outer.bezel, DUO.outer.h + 2 * DUO.outer.bezel, DUO.outer.radius + DUO.outer.bezel, 9, true),
   duoLeft: leafSides("l"),
   duoRight: leafSides("r"),
   portrait: sides(TABLET),

@@ -13,11 +13,14 @@ or closed – and at an angle, like every other device.
 `device="duo"`, measured from Apple's dimensional drawing of the iPhone Duo:
 - **Open**, 164.6 × 117.8 mm: the inner screen, 890 × 626 points (2670 × 1878 pixels at @3x), in a
   3.45 mm bezel with corners of about 8 mm, across two halves on a hinge down the middle; its
-  Dynamic Island on the right half, over the under-display camera.
+  camera under the glass.
 - **Half** (`fold="half"`, or `--frame-fold` for any angle): each half turns about the hinge by
   half of the fold, with its own sides, a crease that deepens and light that differs per half.
 - **Closed**, 84.1 mm wide: the outer screen, 466 × 678 points, 4.13 mm from the hinge on the left,
-  with its Dynamic Island near the top right; `slot="cover"` for its picture, the inner one if none.
+  with the camera in a 6 mm hole near the top right; `slot="cover"` for its picture, the inner one
+  if none.
+- No Dynamic Island and no home indicator: the status bar is a column at the top right, the clock
+  and Wi-Fi in a ring, as Apple's pictures show it.
 - Buttons from the drawing on the right half: volume on the top, the side button and Camera
   Control on the right side. Depth 5.2 mm open, 11.3 mm closed.
 - `frames-capture`: `device: "duo"`, inner or `screen: "outer"`, with their insets.

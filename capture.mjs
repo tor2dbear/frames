@@ -37,8 +37,8 @@ import { pathToFileURL } from "node:url";
 export const PHONE = { width: 393, height: 852, insets: { top: 59, right: 0, bottom: 34, left: 0 } };
 export const TABLET = { width: 834, height: 1210, insets: { top: 24, right: 0, bottom: 20, left: 0 } };
 export const DUO = {
-  inner: { width: 890, height: 626, insets: { top: 62, right: 0, bottom: 20, left: 0 } },
-  outer: { width: 466, height: 678, insets: { top: 54, right: 0, bottom: 34, left: 0 } },
+  inner: { width: 890, height: 626, insets: { top: 24, right: 0, bottom: 20, left: 0 } },
+  outer: { width: 466, height: 678, insets: { top: 64, right: 0, bottom: 20, left: 0 } },
 };
 export const WINDOW = { width: 1280, height: 800 };
 

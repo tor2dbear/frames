@@ -462,6 +462,8 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
       })(),
       halves: [...r.querySelectorAll(".half")].map((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height]),
       hinge: device.left + device.width / 2,
+      home: [...r.querySelectorAll(".home")].some((e) => getComputedStyle(e).display !== "none"),
+      clock: box(".time"), ring: box(".icons"),
       iframe: r.querySelector("iframe") && [r.querySelector("iframe").width, r.querySelector("iframe").height],
       sides: r.querySelectorAll(".body i").length,
     };
@@ -473,7 +475,11 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   assert.equal(open_.leaves, 2);
   assert.ok(open_.l === "none" || /^matrix(3d)?\(1, 0, 0, 1|^matrix3d\(1, 0, 0, 0, 0, 1/.test(open_.l), `flat: ${open_.l}`);
   assert.ok(open_.bg.includes(open_.src), "the picture in each half");
-  assert.ok(open_.island.left > open_.hinge, "the island right of the hinge");
+  assert.equal(open_.island, undefined, "no Dynamic Island: the inner camera is under the screen");
+  // The status bar is a column at the top right: the clock, and Wi-Fi in a ring under it.
+  assert.ok(open_.clock.left > open_.hinge && open_.ring.top > open_.clock.bottom, "clock and ring at the top right");
+  near((open_.clock.left + open_.clock.right) / 2, (open_.ring.left + open_.ring.right) / 2, "one column", 1);
+  assert.equal(open_.home, false, "no home indicator");
   // Each half shows its half of the picture: 445 × 626 points, the picture 200 % wide across them.
   for (const [w, h] of open_.halves) { near(w, 445, "a half's width"); near(h, 626, "a half's height"); }
   // Half: each half turned 45 degrees about the hinge, the other way from the other; no live page.
@@ -482,16 +488,20 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   assert.notEqual(half.l, half.rt);
   assert.equal(half.iframe, null, "an open Duo is a picture");
   assert.equal(turn(some.l), 30, "--frame-fold: 120deg turns each half 30 degrees");
-  assert.equal(open_.sides, 2 * (3 + 2 * 9), "each half's sides: three straight, two corners");
+  assert.equal(open_.sides, 2 * (3 + 2 * 18), "each half's sides: three straight, two corners of eighteen facets");
   // Closed: 508 × 711 points with the hinge's wider bezel, the outer screen, its island near the top right.
   near(closed.w, 508); near(closed.h, 508 * 711.2 / 507.6, "closed, its shape", 1);
   near(closed.screen.width / closed.screen.height, 466 / 678, "the outer screen", 0.005);
-  assert.ok((closed.island.left + closed.island.right) / 2 - closed.screen.left > closed.screen.width * 0.75, "the island near the top right");
+  // No Dynamic Island: the camera in a hole, 6 mm – 36 points – across, near the top right.
+  near(closed.island.width, closed.island.height, "a round hole"); near(closed.island.width, 36 * 508 / 507.6, "36 points across");
+  assert.ok((closed.island.left + closed.island.right) / 2 - closed.screen.left > closed.screen.width * 0.85, "near the top right");
+  assert.ok(closed.clock.top > closed.island.bottom && closed.ring.top > closed.clock.bottom, "closed: the hole, the clock, the ring, down the right");
+  assert.equal(closed.home, false, "no home indicator, closed either");
   assert.deepEqual(closed.shown, ["Tides, closed"], "the cover picture");
   assert.deepEqual(bare.shown, ["Tides, open"], "or the inner one, without a cover");
   assert.equal(closed.fills, true, "a plain <img> as the cover fills the outer screen");
   assert.equal(bare.fills, true, "and so does the inner one, without a cover");
-  assert.deepEqual(live.iframe, ["466", "590"], "closed, a live page at the outer screen's size");
+  assert.deepEqual(live.iframe, ["466", "594"], "closed, a live page at the outer screen's size");
   await page.close();
 });
 

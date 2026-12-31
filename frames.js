@@ -85,10 +85,12 @@ const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 // 157.7 × 110.9 mm, 2670 × 1878 pixels: 890 × 626 points (0.1772 mm a point) in a bezel of 3.45 mm,
 // 19.5 points, with corners of about 8 mm. Closed, 84.10 × 117.80 mm, its outer screen 77.17 ×
 // 112.3 mm, 1398 × 2034 pixels: 466 × 678 points (0.1656 mm), 4.13 mm in from the hinge on the
-// left and 2.75 mm from the other edges. The right half stays put; the left one folds over it.
+// left and 2.75 mm from the other edges; its camera, in a hole 6.07 mm across, 73.39 mm from the hinge
+// near the top right. The inner screen's camera is under the glass, unseen. The right
+// half stays put; the left one folds over it.
 const DUO = {
-  inner: { w: 890, h: 626, bezel: 19.5, radius: 48, top: 62, bottom: 20 },
-  outer: { w: 466, h: 678, bezel: 16.6, hinge: 8.4, radius: 48, top: 54, bottom: 34 },
+  inner: { w: 890, h: 626, bezel: 19.5, radius: 48, top: 24, bottom: 20 },
+  outer: { w: 466, h: 678, bezel: 16.6, hinge: 8.4, radius: 48, top: 64, bottom: 20 },
 };
 
 const css = `
@@ -510,23 +512,40 @@ const css = `
 :host([device="tablet"]) .icons .battery { left: calc(46.6 * var(--u)); }
 
 /* ——— Duo ———
-   Closed, the Duo is a handheld like the others: its outer screen, its Dynamic Island near the top
-   right, above the camera, and its buttons on the right side and the top. Open, it is two halves
+   Closed, the Duo is a handheld like the others: its outer screen, with the front camera in a hole
+   near the top right – it has no Dynamic Island – and its buttons on the right side and the top. Open, it is two halves
    on a hinge down the middle, each with its half of the inner screen, its sides and – on the right
    half – its buttons; each turns about the hinge by --leaf, half of how far it is folded, so a
    half-folded Duo stands open like a book. The inner picture is drawn twice, once in each half: the
    element's own picture stays in the page, unseen, for its alt text and to follow the theme. */
-:host([device="duo"][fold="closed"]) { --island-w: 120; --island-h: 36; --island-top: 10; --island-left: calc(375 * var(--u)); }
-:host([device="duo"][fold="closed"]) .icons { left: 0; width: 100%; }
-:host([device="duo"][fold="closed"]) .icons .signal  { left: calc(228 * var(--u)); }
-:host([device="duo"][fold="closed"]) .icons .wifi    { left: calc(251.6 * var(--u)); }
-:host([device="duo"][fold="closed"]) .icons .battery { left: calc(274.6 * var(--u)); }
+/* The Duo's status bar is a column at the top right of either screen, as iOS draws it there: the
+   clock, and under it Wi-Fi in a ring; no signal and no battery. Closed, the camera's hole – 6 mm
+   across – stands above them. Its centre is 52 points in from the right edge; heights from Apple's
+   own pictures of the Duo. */
+:host([device="duo"]) { --col-time: 35; --col-ring: 73; }
+:host([device="duo"][fold="closed"]) { --col-time: 90; --col-ring: 126; --island-w: 36; --island-h: 36; --island-top: 27; --island-left: calc((466 - 52) * var(--u)); }
+:host([device="duo"]) .time { left: auto; right: calc(52 * var(--u)); width: auto; transform: translateX(50%); top: calc((var(--col-time) - 8) * var(--u)); font-size: calc(16 * var(--u)); }
+:host([device="duo"]) .icons {
+  left: auto;
+  right: calc((52 - 20) * var(--u));
+  top: calc((var(--col-ring) - 20) * var(--u));
+  width: calc(40 * var(--u));
+  height: calc(40 * var(--u));
+  box-sizing: border-box;
+  border: calc(1.5 * var(--u)) solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 50%;
+}
+:host([device="duo"]) .icons .signal, :host([device="duo"]) .icons .battery { display: none; }
+:host([device="duo"]) .icons .wifi { left: calc(50% - 8.5 * var(--u)); top: calc(50% - 7 * var(--u)); width: calc(17 * var(--u)); height: calc(12 * var(--u)); }
 .duo { position: relative; aspect-ratio: ${DUO.inner.w + 2 * DUO.inner.bezel} / ${DUO.inner.h + 2 * DUO.inner.bezel}; transform-style: preserve-3d; }
 .stage > .duo { backface-visibility: visible; -webkit-backface-visibility: visible; }
 .leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; }
 .leaf.l { left: 0; transform-origin: 100% 50%; transform: rotateY(var(--leaf)); }
 .leaf.r { right: 0; transform-origin: 0 50%; transform: rotateY(calc(-1 * var(--leaf))); }
 .leaf .body, .leaf .keys { transform: none; }
+/* A half's sides without the light line along their front edge: seen at a slant, folded, each
+   facet's line showed as a step at the corners, and flickered against the face's own edge. */
+.leaf .body i { box-shadow: none; }
 .face {
   position: absolute;
   inset: 0;
@@ -557,15 +576,8 @@ const css = `
 .half::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .leaf.l .half::after { background: linear-gradient(to left, rgb(0 0 0 / calc(.025 + .25 * sin(var(--leaf)))), transparent calc(1% + 9% * sin(var(--leaf)))), rgb(255 255 255 / calc(.06 * sin(var(--leaf)))); }
 .leaf.r .half::after { background: linear-gradient(to right, rgb(0 0 0 / calc(.025 + .25 * sin(var(--leaf)))), transparent calc(1% + 9% * sin(var(--leaf)))), rgb(0 0 0 / calc(.12 * sin(var(--leaf)))); }
-.half .time { position: absolute; left: calc(28 * var(--u)); width: auto; top: calc((40 - 8) * var(--u)); font-size: calc(16 * var(--u)); }
-.half .island { --island-w: 120; --island-h: 36; left: calc(189 * var(--u)); top: calc(22 * var(--u)); }
-.half .icons { left: auto; right: calc(28 * var(--u)); width: calc(73.9 * var(--u)); top: calc((40 - 6) * var(--u)); }
-.half .icons .signal  { left: 0; }
-.half .icons .wifi    { left: calc(23.6 * var(--u)); }
-.half .icons .battery { left: calc(46.6 * var(--u)); }
-.half .home { width: calc(var(--home-w) / 2 * var(--u)); margin-left: 0; }
-.leaf.l .half .home { left: auto; right: 0; border-radius: calc(2.5 * var(--u)) 0 0 calc(2.5 * var(--u)); }
-.leaf.r .half .home { left: 0; border-radius: 0 calc(2.5 * var(--u)) calc(2.5 * var(--u)) 0; }
+/* No home indicator: the Duo has none, on either screen. */
+:host([device="duo"]) .home { display: none; }
 /* The picture itself, unseen: it stays in the page for its alt text and its theme. */
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -671,7 +683,8 @@ const sides = ({ w, h, bezel, radius }) => {
 };
 // One half of the open Duo: rounded only on its outer side; the hinge side is shut by the other half.
 const leafSides = (outer) => {
-  const { w, h, bezel, radius } = DUO.inner, W = w / 2 + bezel, H = h + 2 * bezel, R = radius + bezel, N = 9, step = 90 / N;
+  // Eighteen facets a corner, not nine: a folded half shows its corners nearly edge-on.
+  const { w, h, bezel, radius } = DUO.inner, W = w / 2 + bezel, H = h + 2 * bezel, R = radius + bezel, N = 18, step = 90 / N;
   const strip = (x, y, len, a) => `<i style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--len:${len.toFixed(2)};--a:${a}deg"></i>`;
   const left = outer === "l";
   const ox = left ? R : W - R; // the corners' centres, at the outer side
@@ -685,7 +698,9 @@ const leafSides = (outer) => {
   for (const [cx, cy, from] of corners)
     for (let k = 0; k < N; k++) {
       const a = from + step * (k + 0.5), r = (a * Math.PI) / 180;
-      out.push(strip(cx + mid * Math.cos(r), cy + mid * Math.sin(r), chord + 1.5, a));
+      // Overlapping their neighbours by a few points: a half is a large device drawn small, and at
+      // a slant the seams between facets showed as light lines.
+      out.push(strip(cx + mid * Math.cos(r), cy + mid * Math.sin(r), chord + 5, a));
     }
   return out.join("");
 };
@@ -816,13 +831,13 @@ export class DeviceFrame extends HTMLElement {
         ? `<div class="duo" part="device">
             <div class="leaf l">
               <div class="body" aria-hidden="true">${SIDES.duoLeft}</div>
-              <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}</div><div class="home" aria-hidden="true"></div></div></div></div>
+              <div class="face"><div class="bezel"><div class="half" part="screen"></div></div></div>
             </div>
             <div class="leaf r">
               <div class="body" aria-hidden="true">${SIDES.duoRight}</div>
               <div class="keys side3d" aria-hidden="true">${BUTTONS.duoRight.replaceAll('class="btn', 'class="k')}</div>
               <div class="keys front" aria-hidden="true">${BUTTONS.duoRight}</div>
-              <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true"><span class="island"></span>${ICONS()}</div><div class="home" aria-hidden="true"></div></div></div></div>
+              <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}${ICONS()}</div></div></div></div>
             </div>
           </div>
           <div class="unseen"><slot></slot></div>`

@@ -98,9 +98,10 @@ its buttons on its sides.
 
 `device="duo"` is Apple's foldable, measured from its dimensional drawing. Open, it is 164.6 ×
 117.8 mm, and its inner screen, 890 × 626 points, runs across two halves on a hinge down the
-middle, with its Dynamic Island on the right half over the camera. Closed, it is 84.1 mm wide, the
-hinge on the left, and shows its outer screen, 466 × 678 points, with its Dynamic Island near the
-top right. The volume buttons are on the top of the right half, the side button and Camera Control
+middle; its camera is under the glass. Closed, it is 84.1 mm wide, the hinge on the left, and
+shows its outer screen, 466 × 678 points, with the camera in a hole near the top right. It has no
+Dynamic Island and no home indicator: the status bar is a column at the top right – the clock, and
+Wi-Fi in a ring under it, under the camera when closed. The volume buttons are on the top of the right half, the side button and Camera Control
 on its right side.
 
 `fold` is its state: `open`, `half` (folded to 90 degrees, standing open like a book) or `closed`;
@@ -273,8 +274,8 @@ the bottom) in every stylesheet and inline style while the picture is taken. The
 below the status bar and above the home indicator, and the status bar itself is left to the
 frame. **A tablet shot** is the same on an 11-inch iPad Pro: 834 × 1210, or 1210 × 834 with
 `orientation: "landscape"`, with 24 at the top and 20 at the bottom. **A Duo shot** is its inner
-screen, 890 × 626 with 62 at the top and 20 at the bottom, or with `screen: "outer"` its outer one,
-466 × 678 with 54 and 34.
+screen, 890 × 626 with 24 at the top and 20 at the bottom, or with `screen: "outer"` its outer one,
+466 × 678 with 64 – below the camera – and 20.
 
 ## Tests
 

@@ -131,5 +131,5 @@ test("a Duo shot is its inner screen, 890 × 626, or its outer one, 466 × 678, 
   };
   assert.deepEqual(size(files[0]), [1780, 1252]);
   assert.deepEqual(size(files[1]), [932, 1356]);
-  assert.deepEqual(tops, ["74px", "66px"], "62 and 54 for the status bars, plus the page's own 12");
+  assert.deepEqual(tops, ["36px", "76px"], "24, and 64 below the camera, plus the page's own 12");
 });

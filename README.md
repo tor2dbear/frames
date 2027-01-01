@@ -119,8 +119,8 @@ scroll and the shadow apply on top. `--frame-fold` is a registered angle, so
 `transition: --frame-fold 0.8s` folds and unfolds it smoothly when `fold` changes, from closed
 as well, and `scroll="unfold"` opens it as it comes up the page and lays it flat by the middle –
 whatever its `fold` – with `--frame-scroll-angle` (45deg by default) how far each half starts
-turned. Put a transition in a `prefers-reduced-motion: no-preference` rule, as a scroll is still
-for anyone who prefers reduced motion. The inner picture is the element's own; a closed Duo shows
+turned; without scroll timelines, or for anyone who prefers reduced motion, it stays at its own
+fold. Put a transition in a `prefers-reduced-motion: no-preference` rule likewise. The inner picture is the element's own; a closed Duo shows
 a picture with `slot="cover"`, or else the inner one.
 
 ```html

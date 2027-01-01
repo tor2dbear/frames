@@ -827,6 +827,17 @@ test("with reduced motion, a scrolling frame keeps its still pose", async () => 
   await page.close();
 });
 
+test("with reduced motion, scroll=\"unfold\" leaves a Duo at its own fold, not flat", async () => {
+  const page = await open(`<device-frame device="duo" fold="half" scroll="unfold">${IMG}</device-frame>
+    <device-frame device="duo" scroll="unfold" style="--frame-fold: 120deg">${IMG}</device-frame>`, { viewport: { width: 900, height: 700 }, reducedMotion: "reduce" });
+  const leaves = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) =>
+    f.shadowRoot.querySelector(".leaf.r").getBoundingClientRect().width / f.shadowRoot.querySelector(".duo").getBoundingClientRect().width));
+  // Flat, a half is 0.48 of the Duo wide, seen from the front; turned 45 degrees, about 0.37; 30, 0.44.
+  assert.ok(leaves[0] < 0.41, `fold="half" stays folded: ${leaves[0]}`);
+  assert.ok(leaves[1] > 0.41 && leaves[1] < 0.465, `--frame-fold: 120deg stays at its angle: ${leaves[1]}`);
+  await page.close();
+});
+
 test("perspective never makes a tilted device larger than its box: its nearest corner lies in the page", async () => {
   const page = await open(`<div style="display: flex; gap: 100px; padding: 100px">
     <device-frame tilt="back">${IMG}</device-frame><device-frame tilt="left">${IMG}</device-frame>

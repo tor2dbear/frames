@@ -390,7 +390,6 @@ const css = `
    timeline drives it, so no script runs while scrolling. Without scroll timelines, and for anyone
    who asks for reduced motion, the device keeps its still pose. */
 :host([scroll="rise"]) .stage { --swing-x: calc(var(--device-frame-swing, 0) * var(--frame-scroll-angle, 30deg)); }
-:host([device="duo"][scroll="unfold"]:not([fold="closed"])) .stage { --leaf: calc(var(--frame-scroll-angle, 45deg) * var(--device-frame-swing, 0)); }
 :host([scroll="turn"]) .stage { --swing-y: calc(var(--device-frame-swing, 0) * var(--frame-scroll-angle, 30deg)); }
 @keyframes device-frame-rise { from { --device-frame-swing: 1; } to { --device-frame-swing: 0; } }
 @keyframes device-frame-turn { from { --device-frame-swing: 1; } to { --device-frame-swing: -1; } }
@@ -398,7 +397,9 @@ const css = `
   @media (prefers-reduced-motion: no-preference) {
     :host([scroll="rise"]) .stage { animation: device-frame-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
     :host([scroll="turn"]) .stage { animation: device-frame-turn linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
-    :host([device="duo"][scroll="unfold"]:not([fold="closed"])) .stage { animation: device-frame-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+    :host([device="duo"][scroll="unfold"]:not([fold="closed"])) .stage { animation: device-frame-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 50%;
+      /* Only here: without the timeline, or with reduced motion, the Duo keeps its own fold. */
+      --leaf: calc(var(--frame-scroll-angle, 45deg) * var(--device-frame-swing, 0)); }
   }
 }
 

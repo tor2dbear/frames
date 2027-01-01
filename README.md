@@ -120,8 +120,9 @@ scroll and the shadow apply on top. `--frame-fold` is a registered angle, so
 as well, and `scroll="unfold"` opens it as it comes up the page and lays it flat by the middle –
 whatever its `fold` – with `--frame-scroll-angle` (45deg by default) how far each half starts
 turned; without scroll timelines, or for anyone who prefers reduced motion, it stays at its own
-fold. Put a transition in a `prefers-reduced-motion: no-preference` rule likewise. The inner picture is the element's own; a closed Duo shows
-a picture with `slot="cover"`, or else the inner one.
+fold. Put a transition in a `prefers-reduced-motion: no-preference` rule likewise. The inner
+picture is the element's own; a closed Duo shows a picture with `slot="cover"`, or else the inner
+one.
 
 ```html
 <device-frame device="duo" fold="half" style="--frame-tilt-x: 12deg">

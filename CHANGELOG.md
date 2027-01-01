@@ -8,6 +8,10 @@ notes from this file.
 
 ## [Unreleased]
 
+## [0.7.0] — 2027-01-01
+
+The iPhone Duo measured from a real screenshot, and a battery level in its ring (#24).
+
 ### Added
 - `battery` on an iPhone Duo: the level in its ring, 0 to 100, red with its number at 20 or below.
 
@@ -85,7 +89,8 @@ Tilted mockups: a frame can turn, tilt and slant, and still look like one object
 The first version: a phone and a window as one web component, `<device-frame>`, and
 `frames-capture` for the pictures, with a showcase at frames.tor2dbear.com.
 
-[Unreleased]: https://github.com/tor2dbear/frames/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/tor2dbear/frames/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/tor2dbear/frames/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/tor2dbear/frames/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/tor2dbear/frames/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/tor2dbear/frames/compare/v0.3.0...v0.4.0

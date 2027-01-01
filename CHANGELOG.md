@@ -8,6 +8,14 @@ notes from this file.
 
 ## [Unreleased]
 
+### Added
+- `battery` on an iPhone Duo: the level in its ring, 0 to 100, red with its number at 20 or below.
+
+### Fixed
+- The iPhone Duo's inner screen is 951 × 669 points, as a screenshot from one shows – iOS draws it
+  at 3x and scales it to the panel – not 890 × 626; the strip down the right for its status is 84
+  points, and the status column 48 in from the edge. `frames-capture` and live pages follow.
+
 ## [0.6.0] — 2027-01-01
 
 An iPhone Duo: Apple's foldable, open, half-folded or closed, at any angle, after its dimensional

@@ -35,7 +35,7 @@
       </div>
     </div>
     <device-frame device="duo" fold="half" style="--frame-width: min(30rem, 90vw); --frame-tilt-x: 12deg">
-      <picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides, a made-up app, on an iPhone Duo folded halfway, standing open like a book."></picture>
+      <picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="Tides, a made-up app, on an iPhone Duo folded halfway, standing open like a book."></picture>
     </device-frame>
   </section>
 
@@ -43,20 +43,20 @@
     <h2>Open, half, closed</h2>
     <p><code>fold</code> is the Duo's state: <code>open</code> (the default), <code>half</code> or <code>closed</code>. One picture for the inner screen, and one with <code>slot="cover"</code> for the outer screen; without a cover, a closed Duo shows the inner picture.</p>
     <pre><code>&lt;device-frame device="duo" fold="half"&gt;
-  &lt;img src="inner.png" width="1780" height="1252" alt="…"&gt;
+  &lt;img src="inner.png" width="1902" height="1338" alt="…"&gt;
   &lt;img slot="cover" src="outer.png" width="932" height="1356" alt="…"&gt;
 &lt;/device-frame&gt;</code></pre>
     <div class="poses">
       <figure>
-        <device-frame device="duo" style="--frame-width: min(24rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo, open." loading="lazy"></picture></device-frame>
+        <device-frame device="duo" style="--frame-width: min(24rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="Tides on an iPhone Duo, open." loading="lazy"></picture></device-frame>
         <figcaption><code>fold="open"</code></figcaption>
       </figure>
       <figure>
-        <device-frame device="duo" fold="half" style="--frame-width: min(24rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo, folded halfway." loading="lazy"></picture></device-frame>
+        <device-frame device="duo" fold="half" style="--frame-width: min(24rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="Tides on an iPhone Duo, folded halfway." loading="lazy"></picture></device-frame>
         <figcaption><code>fold="half"</code></figcaption>
       </figure>
       <figure>
-        <device-frame device="duo" fold="closed" style="--frame-width: min(12rem, 60vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="" loading="lazy"></picture><picture slot="cover"><source srcset="../demo/screens/duo-outer-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-outer-light.png" width="932" height="1356" alt="Tides on an iPhone Duo, closed, on its outer screen." loading="lazy"></picture></device-frame>
+        <device-frame device="duo" fold="closed" style="--frame-width: min(12rem, 60vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="" loading="lazy"></picture><picture slot="cover"><source srcset="../demo/screens/duo-outer-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-outer-light.png" width="932" height="1356" alt="Tides on an iPhone Duo, closed, on its outer screen." loading="lazy"></picture></device-frame>
         <figcaption><code>fold="closed"</code></figcaption>
       </figure>
     </div>
@@ -67,19 +67,19 @@
     <p>The poses, the scroll and the shadow are <a href="../#tilted">the same for every device</a>, and <code>--frame-fold</code> sets how far it is open: <code>180deg</code> flat, <code>90deg</code> with <code>fold="half"</code>.</p>
     <div class="poses">
       <figure>
-        <device-frame device="duo" fold="half" tilt="left" style="--frame-width: min(22rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo folded halfway, turned to the left." loading="lazy"></picture></device-frame>
+        <device-frame device="duo" fold="half" tilt="left" style="--frame-width: min(22rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="Tides on an iPhone Duo folded halfway, turned to the left." loading="lazy"></picture></device-frame>
         <figcaption><code>fold="half" tilt="left"</code></figcaption>
       </figure>
       <figure>
-        <device-frame device="duo" style="--frame-width: min(22rem, 85vw); --frame-fold: 140deg; --frame-tilt-x: 30deg"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo, a little folded, lying back." loading="lazy"></picture></device-frame>
+        <device-frame device="duo" style="--frame-width: min(22rem, 85vw); --frame-fold: 140deg; --frame-tilt-x: 30deg"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="Tides on an iPhone Duo, a little folded, lying back." loading="lazy"></picture></device-frame>
         <figcaption><code>--frame-fold: 140deg</code>, tipped back</figcaption>
       </figure>
       <figure>
-        <device-frame device="duo" tilt="back" style="--frame-width: min(22rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="Tides on an iPhone Duo, open, leaning back." loading="lazy"></picture></device-frame>
+        <device-frame device="duo" tilt="back" style="--frame-width: min(22rem, 85vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="Tides on an iPhone Duo, open, leaning back." loading="lazy"></picture></device-frame>
         <figcaption><code>tilt="back"</code></figcaption>
       </figure>
       <figure>
-        <device-frame device="duo" fold="closed" tilt="right" style="--frame-width: min(11rem, 60vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1780" height="1252" alt="" loading="lazy"></picture><picture slot="cover"><source srcset="../demo/screens/duo-outer-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-outer-light.png" width="932" height="1356" alt="Tides on an iPhone Duo, closed, turned to the right." loading="lazy"></picture></device-frame>
+        <device-frame device="duo" fold="closed" tilt="right" style="--frame-width: min(11rem, 60vw)"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="" loading="lazy"></picture><picture slot="cover"><source srcset="../demo/screens/duo-outer-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-outer-light.png" width="932" height="1356" alt="Tides on an iPhone Duo, closed, turned to the right." loading="lazy"></picture></device-frame>
         <figcaption><code>fold="closed" tilt="right"</code></figcaption>
       </figure>
     </div>
@@ -94,7 +94,8 @@
       <tr><th><code>slot="cover"</code></th><td>the outer screen's picture, for a closed Duo</td></tr>
       <tr><th><code>finish</code></th><td>the titanium: <code>black</code> (default, Night Sky) or <code>white</code> (Star White)</td></tr>
       <tr><th><code>time</code>, <code>ink</code>, <code>glare</code></th><td>as the iPhone's</td></tr>
-      <tr><th><code>src</code>, <code>viewport</code></th><td>a live page, on a closed Duo only: <code>381x678</code>, out of the strip down the right by default</td></tr>
+      <tr><th><code>battery</code></th><td>the level in the ring under the clock, <code>0</code> to <code>100</code>: full by default, red with its number at 20 or below</td></tr>
+      <tr><th><code>src</code>, <code>viewport</code></th><td>a live page, on a closed Duo only: <code>382x678</code>, out of the strip down the right by default</td></tr>
       <tr><th><code>--frame-fold</code></th><td>how far it is open: <code>180deg</code> flat, <code>90deg</code> half</td></tr>
       <tr><th><code>--frame-width</code></th><td><code>min(100%, 36rem)</code> open, <code>min(100%, 21rem)</code> closed, by default</td></tr>
       <tr><th><code>--frame-depth</code></th><td>how deep each half is, a Duo's by default; <code>0</code> for none</td></tr>

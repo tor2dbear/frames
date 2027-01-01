@@ -25,7 +25,7 @@ so a screenshot holds the page and nothing else, and one picture fits any frame.
 </device-frame>
 
 <device-frame device="duo" fold="half">
-  <img src="inner.png" width="1780" height="1252" alt="…">
+  <img src="inner.png" width="1902" height="1338" alt="…">
 </device-frame>
 
 <device-frame device="detail" crop="0 246 786 206">
@@ -49,6 +49,7 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 | `ink`      | the status bar's colour: `auto` follows `prefers-color-scheme`, or `black`, `white` |
 | `title`    | the window's title; for a live page, also the iframe's accessible name |
 | `date`     | the tablet's date beside its clock, `Tue 9 Jan` by default |
+| `battery`  | the Duo's battery, `0` to `100`, in its ring: full by default, red at 20 or below |
 | `finish`   | the phone's or the tablet's metal: `black` (default), `natural`, `white`, `desert`, `purple` or `gold` |
 | `glare`    | `off` leaves the glass without its faint reflection |
 | `island`   | the Dynamic Island: an iPhone 18 Pro's by default (92 × 35 points), `wide` for the earlier one (125 × 37) |
@@ -97,28 +98,30 @@ its buttons on its sides.
 ### An iPhone Duo
 
 `device="duo"` is Apple's foldable, measured from its dimensional drawing. Open, it is 164.6 ×
-117.8 mm, and its inner screen, 890 × 626 points, runs across two halves on a hinge down the
+117.8 mm, and its inner screen, 951 × 669 points, runs across two halves on a hinge down the
 middle; its camera is under the glass. Closed, it is 84.1 mm wide, the hinge on the left, and
 shows its outer screen, 466 × 678 points, with the camera in a hole near the top right. It has no
-Dynamic Island and no home indicator: the status bar is a column at the top right – the clock, and
-under it Wi-Fi inside a ring that is the battery, under the camera when closed.
+Dynamic Island and no home indicator: the status bar is a column down the right – the clock, and
+under it Wi-Fi inside a ring that is the battery, under the camera when closed; `battery` sets its
+level, 0 to 100, red with its number at 20 or below. The volume buttons are on the top of the right
+half, the side button and Camera Control on its right side.
 
 The status icons, the Duo's ring among them, are drawn for frames, not Apple's own: Apple's glyphs
 are licensed for its platforms and can't be handed out with the component. A page can put in a
 glyph of its own, Apple's included if its use is within Apple's licence, with `slot="wifi"`,
-`slot="battery"` (the Duo's ring) or `slot="signal"`. The volume buttons are on the top of the right half, the side button and Camera Control
-on its right side.
+`slot="battery"` (the Duo's ring) or `slot="signal"`.
 
 `fold` is its state: `open`, `half` (folded to 90 degrees, standing open like a book) or `closed`;
-`--frame-fold` on the element sets any angle, `180deg` flat. Each half turns about the hinge by half of the fold,
-with its own sides, and the poses, the scroll and the shadow apply on top. The inner picture is
-the element's own; a closed Duo shows a picture with `slot="cover"`, or else the inner one.
+`--frame-fold` on the element sets any angle, `180deg` flat. Each half turns about the hinge by
+half of the fold, with its own sides, and the poses, the scroll and the shadow apply on top. The
+inner picture is the element's own; a closed Duo shows a picture with `slot="cover"`, or else the
+inner one.
 
 ```html
 <device-frame device="duo" fold="half" style="--frame-tilt-x: 12deg">
   <picture>
     <source srcset="duo-dark.png" media="(prefers-color-scheme: dark)">
-    <img src="duo-light.png" width="1780" height="1252" alt="…">
+    <img src="duo-light.png" width="1902" height="1338" alt="…">
   </picture>
   <img slot="cover" src="duo-outer.png" width="932" height="1356" alt="…">
 </device-frame>
@@ -129,7 +132,7 @@ while the element's own stays in the page, unseen, for its alt text. It must be 
 `<picture>` directly in the element, and not use `sizes="auto"`: unseen, it would pick the
 smallest source. A live page (`src`) is for a
 closed Duo only: an open one would need it twice. It is laid out out of the strip down the right,
-381 × 678 by default.
+382 × 678 by default.
 
 ### A detail
 
@@ -280,8 +283,8 @@ the bottom) in every stylesheet and inline style while the picture is taken. The
 below the status bar and above the home indicator, and the status bar itself is left to the
 frame. **A tablet shot** is the same on an 11-inch iPad Pro: 834 × 1210, or 1210 × 834 with
 `orientation: "landscape"`, with 24 at the top and 20 at the bottom. **A Duo shot** is its inner
-screen, 890 × 626, or with `screen: "outer"` its outer one, 466 × 678 – on either, nothing across
-the top or bottom and 85 down the right, where the Duo keeps its status column, so a page that uses
+screen, 951 × 669, or with `screen: "outer"` its outer one, 466 × 678 – on either, nothing across
+the top or bottom and 84 down the right, where the Duo keeps its status column, so a page that uses
 `env(safe-area-inset-right)` stays out from under it. A picture taken some other way should leave
 that strip empty too.
 

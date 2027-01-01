@@ -96,18 +96,20 @@ const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 // creasing at a line.
 const BEND = { width: 6, slices: 3 };
 // The hinge's side, in its own plane: the spine between the two plates. Its front is the screen's
-// bend; its sides the plates' square ends, from the bend's ends straight back through the depth;
-// its back flat, from one plate's back corner to the other's. x across from the hinge, z out of the
+// bend; its sides the plates' square ends, from the bend's ends straight back; its back flat, across
+// from one plate's end to the other's, set in from their backs. x across from the hinge, z out of the
 // screen; each slice of the bend turns --leaf / (slices / 2), the first and last half that.
 const bendFront = (k) => {
   const n = BEND.slices, s = `${BEND.width / n} * var(--u)`, L = "var(--leaf)";
   const sum = (f) => Array.from({ length: k }, (_, j) => `${f}(${L} * ${2 * j + 1} / ${2 * n})`).join(" + ") || "0";
   return [`${s} * (${sum("cos")})`, `${s} * (${sum("sin")})`];
 };
-// The right plate's back corner at the hinge, across from it and out of the screen.
+// How far back the spine reaches, of the plates' depth: it sits in between them, set in.
+const SPINE = 0.6;
+// The spine's back corner on the right plate's end, across from the hinge and out of the screen.
 const bendBack = () => {
   const [ex, ez] = bendFront(BEND.slices);
-  return [`(${ex} + var(--depth) * sin(var(--leaf)))`, `(${ez} - var(--depth) * cos(var(--leaf)))`];
+  return [`(${ex} + ${SPINE} * var(--depth) * sin(var(--leaf)))`, `(${ez} - ${SPINE} * var(--depth) * cos(var(--leaf)))`];
 };
 const capOutline = () => {
   const n = BEND.slices, front = bendFront, [bx, bz] = bendBack();
@@ -617,6 +619,12 @@ const css = `
   transform-origin: 50% var(--zb); backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: none;
   --c: color-mix(in srgb, var(--metal-hi) calc(var(--lit) * 35%), var(--metal-lo));
   background: var(--c); clip-path: ${capOutline()}; }
+/* The plates' ends behind the spine, facing each other across the hinge: seen past the spine,
+   which is set in from their backs. Only that far – not up to the screen, where they'd show as a line. */
+.pend { position: absolute; top: 0; bottom: 0; width: calc(${1 - SPINE} * var(--depth)); pointer-events: none;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; background: linear-gradient(var(--metal), var(--metal-lo)); }
+.leaf.r .pend { left: 0; transform-origin: 0 50%; transform: translateZ(calc(-1 * var(--depth))) rotateY(-90deg); }
+.leaf.l .pend { right: 0; transform-origin: 100% 50%; transform: translateZ(calc(-1 * var(--depth))) rotateY(90deg); }
 .cap.t { top: calc(-1 * var(--zb)); transform: rotateX(90deg); --lit: 1; --sz: 1; }
 .cap.b { top: calc(100% - var(--zb)); transform: rotateX(-90deg); --lit: 0; --sz: -1; }
 .face {
@@ -965,12 +973,12 @@ export class DeviceFrame extends HTMLElement {
         : opened
         ? `<div class="duo" part="device">
             <div class="bend"><i class="cap t"></i><i class="cap b"></i>${bend("r", `<div class="leaf r">
-              <div class="body" aria-hidden="true">${SIDES.duoRight}</div>
+              <div class="body" aria-hidden="true">${SIDES.duoRight}</div><i class="pend" aria-hidden="true"></i>
               <div class="keys side3d" aria-hidden="true">${BUTTONS.duoRight.replaceAll('class="btn', 'class="k')}</div>
               <div class="keys front" aria-hidden="true">${BUTTONS.duoRight}</div>
               <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}${DUO_ICONS(battery)}</div></div></div></div>
             </div>`, bend("l", `<div class="leaf l">
-              <div class="body" aria-hidden="true">${SIDES.duoLeft}</div>
+              <div class="body" aria-hidden="true">${SIDES.duoLeft}</div><i class="pend" aria-hidden="true"></i>
               <div class="face"><div class="bezel"><div class="half" part="screen"></div></div></div>
             </div>`))}</div>
           </div>

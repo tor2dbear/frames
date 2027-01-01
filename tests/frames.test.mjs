@@ -730,27 +730,30 @@ test("a folded Duo shows no light seam across its bend, small and at 2x and 3x",
   }
 });
 
-test("a folded Duo is two plates on a hinge: a flat spine outside it, square, not rounded or pointed", async () => {
-  // Seen from straight above, far off, standing folded: past the hinge the body's outline is flat –
-  // the spine between the two plates' back corners – and runs straight out along the plates. An
-  // arc round the bend, or the backs meeting in a point, is narrow at its tip instead.
-  const page = await browser.newPage({ viewport: { width: 700, height: 600 } });
+test("a folded Duo is two plates on a hinge: their square ends outside it, a spine set in between", async () => {
+  // Seen from straight above, far off, standing folded: past the hinge the outline ends in the two
+  // plates' back corners, apart, with the spine set in between them – two tips on one row. An arc
+  // round the bend, or the backs meeting in a point, or a spine flush with them, is one.
+  const page = await browser.newPage({ viewport: { width: 700, height: 600 }, deviceScaleFactor: 3 });
   await page.goto(`${origin}/t.html?${encodeURIComponent(`<style>body { margin: 0; background: #fff }</style><div style="padding: 60px"><device-frame device="duo" fold="half" style="--frame-width: 30rem; --frame-tilt-x: -90deg; --frame-perspective: 1000000cqw; --frame-shadow-color: transparent"></device-frame></div>`)}`);
   await page.evaluate(() => customElements.whenDefined("device-frame"));
   await page.waitForTimeout(150);
   const png = (await page.screenshot()).toString("base64");
-  const widths = await page.evaluate(async (png) => {
+  const rows = await page.evaluate(async (png) => {
     const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
     const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
     const g = c.getContext("2d"); g.drawImage(img, 0, 0);
     const dark = (x, y) => { const p = g.getImageData(x, y, 1, 1).data; return (p[0] + p[1] + p[2]) / 3 < 200; };
-    const row = (y) => { let n = 0; for (let x = 0; x < img.width; x++) n += dark(x, y); return n; };
-    let top = 0; while (top < img.height && row(top) === 0) top++;
-    return [row(top + 2), row(top + 6), row(top + 12)];
+    // The dark runs along a row.
+    const runs = (y) => { let n = 0, was = false; for (let x = 0; x < img.width; x++) { const d = dark(x, y); if (d && !was) n++; was = d; } return n; };
+    let top = 0; while (top < img.height && runs(top) === 0) top++;
+    return Array.from({ length: 80 }, (_, i) => runs(top + i));
   }, png);
   await page.close();
-  assert.ok(widths[0] >= 20, `a flat spine at the tip, not a point or an arc: ${widths} px wide just below it`);
-  assert.ok(widths[2] - widths[0] <= 20, `straight out along the plates from it: ${widths}`);
+  // From the tip down: the two corners apart (two runs), then the spine joining them (one), then
+  // the two arms. A flush spine, a point or an arc is one run from the tip.
+  const apart = rows.slice(0, 20).filter((n) => n === 2).length;
+  assert.ok(apart >= 5, `two corners apart at the tip, the spine set in between: ${rows.slice(0, 40).join("")}`);
 });
 
 test("a tilted phone shows its side on the side that turns towards you, and only there", async () => {

@@ -13,7 +13,7 @@ notes from this file.
   and unfolds it, and `scroll="unfold"` opens it as it comes up the page.
 
 ### Changed
-- A folded iPhone Duo is two flat plates on a hinge, as the real phone is: a flat spine between
+- A folded iPhone Duo is two flat plates on a hinge, as the real phone is: a spine set in between
   their square ends outside, and the screen bending round the hinge in a small arc rather than
   creasing at a line.
 

@@ -101,7 +101,12 @@ its buttons on its sides.
 middle; its camera is under the glass. Closed, it is 84.1 mm wide, the hinge on the left, and
 shows its outer screen, 466 × 678 points, with the camera in a hole near the top right. It has no
 Dynamic Island and no home indicator: the status bar is a column at the top right – the clock, and
-Wi-Fi in a ring under it, under the camera when closed. The volume buttons are on the top of the right half, the side button and Camera Control
+under it Wi-Fi inside a ring that is the battery, under the camera when closed.
+
+The status icons, the Duo's ring among them, are drawn for frames, not Apple's own: Apple's glyphs
+are licensed for its platforms and can't be handed out with the component. A page can put in a
+glyph of its own, Apple's included if its use is within Apple's licence, with `slot="wifi"`,
+`slot="battery"` (the Duo's ring) or `slot="signal"`. The volume buttons are on the top of the right half, the side button and Camera Control
 on its right side.
 
 `fold` is its state: `open`, `half` (folded to 90 degrees, standing open like a book) or `closed`;

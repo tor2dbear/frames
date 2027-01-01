@@ -533,18 +533,9 @@ const css = `
 :host([device="duo"][fold="closed"]) .screen { border-radius: calc(3 * var(--u)) calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) calc(3 * var(--u)); }
 :host([device="duo"][fold="closed"]) .flat { border-radius: 0 var(--radius) var(--radius) 0; }
 :host([device="duo"]) .time { left: auto; right: calc(52 * var(--u)); width: auto; transform: translateX(50%); top: calc((var(--col-time) - 8) * var(--u)); font-size: calc(16 * var(--u)); }
-:host([device="duo"]) .icons {
-  left: auto;
-  right: calc((52 - 20) * var(--u));
-  top: calc((var(--col-ring) - 20) * var(--u));
-  width: calc(40 * var(--u));
-  height: calc(40 * var(--u));
-  box-sizing: border-box;
-  border: calc(1.5 * var(--u)) solid color-mix(in srgb, currentColor 40%, transparent);
-  border-radius: 50%;
-}
-:host([device="duo"]) .icons .signal, :host([device="duo"]) .icons .battery { display: none; }
-:host([device="duo"]) .icons .wifi { left: calc(50% - 8.5 * var(--u)); top: calc(50% - 7 * var(--u)); width: calc(17 * var(--u)); height: calc(12 * var(--u)); }
+:host([device="duo"]) .icons { left: auto; right: calc((52 - 20) * var(--u)); top: calc((var(--col-ring) - 20) * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
+:host([device="duo"]) .icons .battery { left: 0; top: 0; width: 100%; height: 100%; }
+:host([device="duo"]) .icons .wifi { left: calc(50% - 9 * var(--u)); top: calc(50% - 8 * var(--u)); width: calc(18 * var(--u)); height: calc(13 * var(--u)); }
 .duo { position: relative; aspect-ratio: ${DUO.inner.w + 2 * DUO.inner.bezel} / ${DUO.inner.h + 2 * DUO.inner.bezel}; transform-style: preserve-3d; }
 .stage > .duo { backface-visibility: visible; -webkit-backface-visibility: visible; }
 .leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; }
@@ -654,6 +645,15 @@ const ICONS = (signal = SIGNAL) => `<span class="icons" aria-hidden="true">
   <span class="signal"><slot name="signal">${signal}</slot></span>
   <span class="wifi"><slot name="wifi"><svg viewBox="0 0 17 12"><path stroke="currentColor" stroke-width=".4" stroke-linejoin="round" d="M8.5 11.6L5.95 9.05A3.6 3.6 0 0 1 11.05 9.05ZM4.82 7.92L3.13 6.23A7.6 7.6 0 0 1 13.87 6.23L12.18 7.92A5.2 5.2 0 0 0 4.82 7.92ZM1.99 5.09L0.44 3.54A11.4 11.4 0 0 1 16.56 3.54L15.01 5.09A9.2 9.2 0 0 0 1.99 5.09Z"/></svg></slot></span>
   <span class="battery"><slot name="battery"><svg viewBox="0 0 27.3 12"><rect x=".5" y=".5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".35"/><rect x="2.5" y="2.5" width="20" height="7" rx="1.8"/><path d="M26 4v4c.8-.3 1.3-1.1 1.3-2S26.8 4.3 26 4Z" opacity=".4"/></svg></slot></span>
+</span>`;
+
+// The Duo's status: Wi-Fi inside a ring, the ring being the battery – its level a line round the
+// top, the rest of the way a row of dots along the bottom – as Apple's pictures of the Duo show it.
+// Drawn here, not taken from Apple: their glyphs are theirs. The slots take a page's own, the ring
+// with slot="battery".
+const DUO_ICONS = `<span class="icons" aria-hidden="true">
+  <span class="battery"><slot name="battery"><svg viewBox="0 0 40 40"><path d="M8.11 34.17A18.5 18.5 0 1 1 31.89 34.17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".5"/><g opacity=".5"><circle cx="28.69" cy="36.33" r="1.15"/><circle cx="24.48" cy="37.95" r="1.15"/><circle cx="20.00" cy="38.50" r="1.15"/><circle cx="15.52" cy="37.95" r="1.15"/><circle cx="11.31" cy="36.33" r="1.15"/></g></svg></slot></span>
+  <span class="wifi"><slot name="wifi"><svg viewBox="0 0 18 13"><circle cx="9" cy="11" r="1.55"/><path d="M5.46 7.46A5 5 0 0 1 12.54 7.46M2.64 4.64A9 9 0 0 1 15.36 4.64" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></slot></span>
 </span>`;
 
 // The buttons: the side (l, r or t, the top), where along it and how long, in points.
@@ -837,7 +837,7 @@ export class DeviceFrame extends HTMLElement {
                 ${live}
                 <div class="status" aria-hidden="true">${tablet
                   ? `<span class="clock"><span class="time">${time}</span><span class="date">${escape(this.getAttribute("date") || "Tue 9 Jan")}</span></span>${ICONS("")}`
-                  : `<span class="time">${time}</span><span class="island"></span>${ICONS()}`}</div>
+                  : `<span class="time">${time}</span><span class="island"></span>${closed ? DUO_ICONS : ICONS()}`}</div>
                 <div class="home" aria-hidden="true"></div>
               </div>
             </div>
@@ -852,7 +852,7 @@ export class DeviceFrame extends HTMLElement {
               <div class="body" aria-hidden="true">${SIDES.duoRight}</div>
               <div class="keys side3d" aria-hidden="true">${BUTTONS.duoRight.replaceAll('class="btn', 'class="k')}</div>
               <div class="keys front" aria-hidden="true">${BUTTONS.duoRight}</div>
-              <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}${ICONS()}</div></div></div></div>
+              <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}${DUO_ICONS}</div></div></div></div>
             </div>
           </div>
           <div class="unseen"><slot></slot></div>`

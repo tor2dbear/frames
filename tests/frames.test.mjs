@@ -464,6 +464,7 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
       hinge: device.left + device.width / 2,
       home: [...r.querySelectorAll(".home")].some((e) => getComputedStyle(e).display !== "none"),
       clock: box(".time"), ring: box(".icons"),
+      glyphs: [...r.querySelectorAll(".icons > span")].filter((e) => e.querySelector("svg") && getComputedStyle(e).display !== "none").map((e) => e.className),
       iframe: r.querySelector("iframe") && [r.querySelector("iframe").width, r.querySelector("iframe").height],
       sides: r.querySelectorAll(".body i").length,
     };
@@ -480,6 +481,7 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   assert.ok(open_.clock.left > open_.hinge && open_.ring.top > open_.clock.bottom, "clock and ring at the top right");
   near((open_.clock.left + open_.clock.right) / 2, (open_.ring.left + open_.ring.right) / 2, "one column", 1);
   assert.equal(open_.home, false, "no home indicator");
+  assert.deepEqual(open_.glyphs, ["battery", "wifi"], "Wi-Fi inside the battery's ring, no signal");
   // Each half shows its half of the picture: 445 × 626 points, the picture 200 % wide across them.
   for (const [w, h] of open_.halves) { near(w, 445, "a half's width"); near(h, 626, "a half's height"); }
   // Half: each half turned 45 degrees about the hinge, the other way from the other; no live page.

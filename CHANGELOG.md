@@ -8,6 +8,17 @@ notes from this file.
 
 ## [Unreleased]
 
+### Added
+- The iPhone Duo's fold can be animated: `--frame-fold` is a registered angle, so a transition folds
+  and unfolds it, and `scroll="unfold"` opens it as it comes up the page.
+
+### Changed
+- A folded iPhone Duo bends round its hinge – the screen, the bezel and the body in slices – rather
+  than creasing at a line.
+
+### Fixed
+- Safari no longer shows light seams along an open iPhone Duo's outer edges.
+
 ## [0.7.0] — 2027-01-01
 
 The iPhone Duo measured from a real screenshot, and a battery level in its ring (#24).

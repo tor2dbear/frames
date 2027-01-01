@@ -54,7 +54,7 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 | `glare`    | `off` leaves the glass without its faint reflection |
 | `island`   | the Dynamic Island: an iPhone 18 Pro's by default (92 × 35 points), `wide` for the earlier one (125 × 37) |
 | `tilt`     | a pose: `left`, `right` or `back` (see [Tilted](#tilted)) |
-| `scroll`   | `rise` or `turn`: the pose moves as the page scrolls (see [On scroll](#on-scroll)) |
+| `scroll`   | `rise` or `turn`: the pose moves as the page scrolls (see [On scroll](#on-scroll)); on a Duo, also `unfold` |
 
 | Custom property | |
 | --- | --- |
@@ -113,7 +113,13 @@ glyph of its own, Apple's included if its use is within Apple's licence, with `s
 
 `fold` is its state: `open`, `half` (folded to 90 degrees, standing open like a book) or `closed`;
 `--frame-fold` on the element sets any angle, `180deg` flat. Each half turns about the hinge by
-half of the fold, with its own sides, and the poses, the scroll and the shadow apply on top. The
+half of the fold, the screen and the body bending round the hinge in six slices on each side rather
+than creasing at a line, and the poses, the scroll and the shadow apply on top. `--frame-fold` is a
+registered angle, so `transition: --frame-fold 0.8s` folds and unfolds it smoothly when `fold`
+changes, from closed as well, and `scroll="unfold"` opens it as it comes up the page and lays it
+flat by the middle – whatever its `fold` – with `--frame-scroll-angle` (45deg by default) how far
+each half starts turned. Put a transition in a `prefers-reduced-motion: no-preference` rule, as a
+scroll is still for anyone who prefers reduced motion. The
 inner picture is the element's own; a closed Duo shows a picture with `slot="cover"`, or else the
 inner one.
 

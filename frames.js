@@ -40,8 +40,9 @@
 //   tilt     a pose: "left", "right" or "back". It sets the --frame-tilt-*, --frame-rotate and
 //            --frame-skew-* below, and the element's own style overrides any one of them
 //   scroll   "rise" (tipped back coming up the page, upright by its middle) or "turn" (turned
-//            one way coming in, the other going out), on top of the pose. Still for anyone who
-//            prefers reduced motion
+//            one way coming in, the other going out), on top of the pose; on a Duo, "unfold"
+//            (folded coming in, flat by the middle of the page). Still for anyone who prefers
+//            reduced motion
 //
 // Slots
 //   signal, wifi, battery   the status bar's icons, each replaced by a page's own:
@@ -64,7 +65,8 @@
 //                        turns: an iPhone's or an iPad's by default; 0 for none. A window or a
 //                        detail has none
 //   --frame-fold         how far the Duo is open: 180deg flat, 90deg with fold="half"
-//   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
+//   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default; how
+//                        far each half of a Duo turns with scroll="unfold": 45deg, folded to 90
 //   --frame-lift         how far the device stands off the surface its shadow lies on: 0 by
 //                        default, standing on it. Higher, and the shadow drops and softens
 //   --frame-light        where the light comes from: 0deg, straight above, by default; positive
@@ -90,6 +92,9 @@ const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 // left and 2.75 mm from the other edges; its camera, in a hole 6.07 mm across, 73.39 mm from the hinge
 // near the top right. The inner screen's camera is under the glass, unseen. The right
 // half stays put; the left one folds over it.
+// The hinge: the screen bends round it over 24 points on each side, in six slices, rather than
+// creasing at a line.
+const BEND = { width: 24, slices: 6 };
 const DUO = {
   // No status bar across the top and no home indicator: the system keeps a strip down the right,
   // 84 points wide, for its status column, and tells a page so: a page is laid out across the whole
@@ -136,6 +141,8 @@ const css = `
   width: var(--frame-width, min(100%, 36rem));
 }
 :host([device="duo"][fold="half"]) { --frame-fold: 90deg; }
+/* Closed is a fold of 0, so that a transition from closed opens it rather than starting flat. */
+:host([device="duo"][fold="closed"]) { --frame-fold: 0deg; }
 :host([device="duo"][fold="closed"]) {
   --sw: ${DUO.outer.w}; --sh: ${DUO.outer.h}; --bz: ${DUO.outer.bezel}; --bz-x: ${DUO.outer.hinge}; --sr: ${DUO.outer.radius}; --top: ${DUO.outer.top}; --home-w: 134;
   /* 11.3 mm closed, 84.1 mm wide. */
@@ -357,6 +364,7 @@ const css = `
    timeline drives it, so no script runs while scrolling. Without scroll timelines, and for anyone
    who asks for reduced motion, the device keeps its still pose. */
 :host([scroll="rise"]) .stage { --swing-x: calc(var(--device-frame-swing, 0) * var(--frame-scroll-angle, 30deg)); }
+:host([device="duo"][scroll="unfold"]:not([fold="closed"])) .stage { --leaf: calc(var(--frame-scroll-angle, 45deg) * var(--device-frame-swing, 0)); }
 :host([scroll="turn"]) .stage { --swing-y: calc(var(--device-frame-swing, 0) * var(--frame-scroll-angle, 30deg)); }
 @keyframes device-frame-rise { from { --device-frame-swing: 1; } to { --device-frame-swing: 0; } }
 @keyframes device-frame-turn { from { --device-frame-swing: 1; } to { --device-frame-swing: -1; } }
@@ -364,6 +372,7 @@ const css = `
   @media (prefers-reduced-motion: no-preference) {
     :host([scroll="rise"]) .stage { animation: device-frame-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
     :host([scroll="turn"]) .stage { animation: device-frame-turn linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+    :host([device="duo"][scroll="unfold"]:not([fold="closed"])) .stage { animation: device-frame-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
   }
 }
 
@@ -542,25 +551,59 @@ const css = `
 :host([device="duo"]) .icons .wifi { left: calc(50% - 10.5 * var(--u)); top: calc(50% - 8.5 * var(--u)); width: calc(21 * var(--u)); height: calc(15.2 * var(--u)); }
 .duo { position: relative; aspect-ratio: ${DUO.inner.w + 2 * DUO.inner.bezel} / ${DUO.inner.h + 2 * DUO.inner.bezel}; transform-style: preserve-3d; }
 .stage > .duo { backface-visibility: visible; -webkit-backface-visibility: visible; }
-.leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; }
-.leaf.l { left: 0; transform-origin: 100% 50%; transform: rotateY(var(--leaf)); }
-.leaf.r { right: 0; transform-origin: 0 50%; transform: rotateY(calc(-1 * var(--leaf))); }
-.leaf .body, .leaf .keys { transform: none; }
+/* Each side bends round the hinge in slices, each turned a little more than the last, and ends in
+   its flat half: turns of --leaf / 12 at the hinge and into the half, --leaf / 6 between slices,
+   --leaf in all – so a fold is an arc, the screen and the body bending together. Each slice is a
+   strip of the screen, its bezel and its metal, with its own top and bottom sides. */
+/* One chain: the left side hangs from the right side's first slice, so that every slice overlaps
+   its neighbour within one tree – two separate chains left a crack at the hinge. */
+.bend { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; transform-style: preserve-3d; }
+.seg { position: absolute; top: 0; bottom: 0; width: calc(${BEND.width / BEND.slices} * var(--u)); transform-style: preserve-3d; }
+.seg.r { left: 100%; transform-origin: 0 50%; transform: rotateY(calc(var(--leaf) / -${BEND.slices})); }
+.seg.l { right: 100%; transform-origin: 100% 50%; transform: rotateY(calc(var(--leaf) / ${BEND.slices})); }
+.bend > .seg.r { left: 0; transform: rotateY(calc(var(--leaf) / -${2 * BEND.slices})); }
+.leaf { position: absolute; top: 0; bottom: 0; width: calc(${DUO.inner.w / 2 + DUO.inner.bezel - BEND.width} * var(--u)); transform-style: preserve-3d; }
+.leaf.l { right: 100%; transform-origin: 100% 50%; transform: rotateY(calc(var(--leaf) / ${2 * BEND.slices})); }
+.leaf.r { left: 100%; transform-origin: 0 50%; transform: rotateY(calc(var(--leaf) / -${2 * BEND.slices})); }
+.bend .body, .bend .keys { transform: none; }
+/* Each slice reaches into its neighbours by 2 points, or 2 pixels on a small frame, where 2 points are
+   less than one: the overlap shows the same screen, so it can't be seen, and no seam opens. */
+.seg { --ext: max(calc(2 * var(--u)), 2px); }
+.sface { position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--ext)); right: calc(-1 * var(--ext)); box-sizing: border-box; padding: calc(2.2 * var(--u)) 0; background: var(--metal);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.sbez { box-sizing: border-box; height: 100%; padding: calc((var(--bz) - 2.2) * var(--u)) 0; background: #050506; box-shadow: inset 0 calc(0.6 * var(--u)) 0 #1d1d20, inset 0 calc(-0.6 * var(--u)) 0 #1d1d20; }
+.sscr { position: relative; height: 100%; background: var(--inner, none) var(--frame-screen);
+  background-size: calc(var(--iw, ${DUO.inner.w}) * var(--u)) calc(var(--ih, ${DUO.inner.h}) * var(--u));
+  background-position: calc((var(--ix, 0) - var(--x0)) * var(--u) + var(--ext)) 0; }
+/* The light: no shade in the crease, as on the Duo, but the left half, turned away from the light,
+   a little darker as it folds – most at the hinge, fading out towards its outer edge – and the bend
+   going from the right half's none to that, slice by slice, so there is no step. */
+.sscr::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / calc(.08 * sin(var(--leaf)) * var(--f))); }
+.leaf.l .half::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: linear-gradient(to left, rgb(0 0 0 / calc(.08 * sin(var(--leaf)))), rgb(0 0 0 / calc(.035 * sin(var(--leaf)))) 35%, transparent 80%); }
 /* A half's sides without the light line along their front edge: seen at a slant, folded, each
    facet's line showed as a step at the corners, and flickered against the face's own edge. */
-.leaf .body i { box-shadow: none; }
+.bend .body i { box-shadow: none; }
+/* A slice's top and bottom sides, longer than the slice by part of the depth: turning about the
+   face, neighbouring slices part at the back, and short strips left wedges between them. */
+.seg > .body i { width: calc(var(--len) * var(--u) + var(--depth) * .6); left: calc(var(--x) * var(--u) - var(--len) * var(--u) / 2 - var(--depth) * .3); }
 .face {
   position: absolute;
   inset: 0;
   padding: calc(2.2 * var(--u));
   background: linear-gradient(155deg, var(--metal-hi) 0%, var(--metal) 16%, var(--metal-lo) 48%, var(--metal) 84%, var(--metal-hi) 100%);
-  /* No ring round each half, as the phone has round its whole rim: it would draw a seam at the hinge. */
+  /* A fine ring round its outer edges, as the phone has round its rim: it covers the seam Safari
+     leaves where the sides meet the face. Not at the hinge side, where it would draw a line. */
+  box-shadow: 0 0 0 calc(0.5 * var(--u)) color-mix(in srgb, var(--metal-hi) 70%, transparent);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
-.leaf.l .face { border-radius: var(--radius) 0 0 var(--radius); padding-right: 0; background-size: 200% 100%; }
-.leaf.r .face { border-radius: 0 var(--radius) var(--radius) 0; padding-left: 0; background-size: 200% 100%; background-position: 100% 0; }
+.leaf.l .face { border-radius: var(--radius) 0 0 var(--radius); padding-right: 0; background-size: 200% 100%; clip-path: inset(-2px 0 -2px -2px round var(--radius) 0 0 var(--radius)); }
+.leaf.r .face { border-radius: 0 var(--radius) var(--radius) 0; padding-left: 0; background-size: 200% 100%; background-position: 100% 0; clip-path: inset(-2px -2px -2px 0 round 0 var(--radius) var(--radius) 0); }
 .face .bezel { box-sizing: border-box; height: 100%; padding: calc((var(--bz) - 2.2) * var(--u)); }
+/* The glass's edge line round the bezel: not across it at the hinge side, and on to the slices. */
+.leaf.l .face .bezel { box-shadow: inset calc(0.6 * var(--u)) 0 0 #1d1d20, inset 0 calc(0.6 * var(--u)) 0 #1d1d20, inset 0 calc(-0.6 * var(--u)) 0 #1d1d20; }
+.leaf.r .face .bezel { box-shadow: inset calc(-0.6 * var(--u)) 0 0 #1d1d20, inset 0 calc(0.6 * var(--u)) 0 #1d1d20, inset 0 calc(-0.6 * var(--u)) 0 #1d1d20; }
 .leaf.l .face .bezel { padding-right: 0; border-radius: calc((var(--sr) + var(--bz) - 2.2) * var(--u)) 0 0 calc((var(--sr) + var(--bz) - 2.2) * var(--u)); }
 .leaf.r .face .bezel { padding-left: 0; border-radius: 0 calc((var(--sr) + var(--bz) - 2.2) * var(--u)) calc((var(--sr) + var(--bz) - 2.2) * var(--u)) 0; }
 .half {
@@ -575,12 +618,8 @@ const css = `
   color: var(--ink);
 }
 .leaf.l .half { border-radius: calc(var(--sr) * var(--u)) 0 0 calc(var(--sr) * var(--u)); background-position: calc(var(--ix, 0) * var(--u)) 0; }
-.leaf.r .half { border-radius: 0 calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) 0; background-position: calc((var(--ix, 0) - ${DUO.inner.w / 2}) * var(--u)) 0; }
-/* The crease: the glass dips into a soft shade at the hinge, the same on both sides, wider and
-   deeper as it folds – a gradient, never a step between the halves. */
-.half::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.leaf.l .half::after { background: linear-gradient(to left, rgb(0 0 0 / calc(.03 + .16 * sin(var(--leaf)))) 0, rgb(0 0 0 / calc(.012 + .07 * sin(var(--leaf)))) 10%, rgb(0 0 0 / calc(.03 * sin(var(--leaf)))) 28%, transparent 55%); }
-.leaf.r .half::after { background: linear-gradient(to right, rgb(0 0 0 / calc(.03 + .16 * sin(var(--leaf)))) 0, rgb(0 0 0 / calc(.012 + .07 * sin(var(--leaf)))) 10%, rgb(0 0 0 / calc(.03 * sin(var(--leaf)))) 28%, transparent 55%); }
+.leaf.r .half { border-radius: 0 calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) 0; background-position: calc((var(--ix, 0) - ${DUO.inner.w / 2 + BEND.width}) * var(--u)) 0; }
+/* The crease is the bend's own, in its slices. */
 /* No home indicator: the Duo has none, on either screen. */
 :host([device="duo"]) .home { display: none; }
 /* The picture itself, unseen: it stays in the page for its alt text and its theme. */
@@ -686,7 +725,7 @@ const BUTTONS = {
   // 57.73 mm from the hinge; the side button with Touch ID and Camera Control on its right side,
   // centred 42.87 and 84.97 mm from the top. In points of the closed Duo, and of one open half.
   duoClosed: [["t", 235, 65.7], ["t", 315.8, 65.7], ["r", 202.4, 112.9], ["r", 461.5, 103]].map(button).join(""),
-  duoRight: [["t", 234.7, 65.6], ["t", 315.4, 65.6], ["r", 202.2, 112.8], ["r", 461, 103.1]].map(button).join(""),
+  duoRight: [["t", 234.7 - BEND.width, 65.6], ["t", 315.4 - BEND.width, 65.6], ["r", 202.2, 112.8], ["r", 461, 103.1]].map(button).join(""),
 };
 
 // A handheld's sides: one strip on each straight side and nine round each corner, given as the
@@ -705,6 +744,23 @@ const sides = ({ w, h, bezel, radius }) => {
     }
   return out.join("");
 };
+// The bend on one side of the hinge: its slices, each inside the one before, from the hinge out,
+// and the flat half inside the last. Each slice shows its strip of the screen, x0 points from the
+// screen's left edge, and its share of the left half's shade: half of it at the hinge, all of it at
+// the left half, none at the right.
+// `first` goes into the first slice: the other side's chain, hung from it.
+const bend = (side, half, first = "") => {
+  const { w, h, bezel } = DUO.inner, sw = BEND.width / BEND.slices, H = h + 2 * bezel;
+  let out = half;
+  for (let i = BEND.slices - 1; i >= 0; i--) {
+    const x0 = side === "r" ? w / 2 + i * sw : w / 2 - (i + 1) * sw;
+    const strip = (y, a) => `<i style="--x:${(sw / 2).toFixed(2)};--y:${y};--len:${(sw + 1).toFixed(2)};--a:${a}deg"></i>`;
+    out = `<div class="seg ${side}"><div class="body" aria-hidden="true">${strip(0, -90)}${strip(H, 90)}</div>` +
+      `<div class="sface"><div class="sbez"><div class="sscr" style="--x0:${x0};--f:${(side === "l" ? 0.5 + (i + 0.5) / (2 * BEND.slices) : 0.5 - (i + 0.5) / (2 * BEND.slices)).toFixed(3)}"></div></div></div>${out}${i === 0 ? first : ""}</div>`;
+  }
+  return out;
+};
+
 // One half of the open Duo: rounded only on its outer side; the hinge side is shut by the other half.
 // A shape rounded on one side only, its other side straight: one open half of the Duo, or the closed
 // Duo, square at its hinge. `hinge` adds a strip on the straight side, which the closed Duo shows.
@@ -733,7 +789,7 @@ const roundedOn = (outer, W, H, R, N, hinge = false) => {
 // Eighteen facets a corner, not nine: a folded half shows its corners nearly edge-on.
 const leafSides = (outer) => {
   const { w, h, bezel, radius } = DUO.inner;
-  return roundedOn(outer, w / 2 + bezel, h + 2 * bezel, radius + bezel, 18);
+  return roundedOn(outer, w / 2 + bezel - BEND.width, h + 2 * bezel, radius + bezel, 18);
 };
 const SIDES = {
   phone: sides(PHONE),
@@ -758,6 +814,11 @@ const size = (s, fallback) => {
 try {
   CSS.registerProperty({ name: "--device-frame-swing", syntax: "<number>", inherits: false, initialValue: "0" });
 } catch {} // already registered, by another copy of this file
+// The Duo's fold is an angle, so that a transition or an animation of --frame-fold moves it smoothly:
+// `transition: --frame-fold 0.8s` and a change of fold="half" folds it.
+try {
+  CSS.registerProperty({ name: "--frame-fold", syntax: "<angle>", inherits: true, initialValue: "180deg" });
+} catch {}
 
 export class DeviceFrame extends HTMLElement {
   static observedAttributes = ["device", "orientation", "fold", "src", "viewport", "time", "date", "battery", "title", "crop"];
@@ -872,16 +933,15 @@ export class DeviceFrame extends HTMLElement {
           </div>`
         : opened
         ? `<div class="duo" part="device">
-            <div class="leaf l">
-              <div class="body" aria-hidden="true">${SIDES.duoLeft}</div>
-              <div class="face"><div class="bezel"><div class="half" part="screen"></div></div></div>
-            </div>
-            <div class="leaf r">
+            <div class="bend">${bend("r", `<div class="leaf r">
               <div class="body" aria-hidden="true">${SIDES.duoRight}</div>
               <div class="keys side3d" aria-hidden="true">${BUTTONS.duoRight.replaceAll('class="btn', 'class="k')}</div>
               <div class="keys front" aria-hidden="true">${BUTTONS.duoRight}</div>
               <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}${DUO_ICONS(battery)}</div></div></div></div>
-            </div>
+            </div>`, bend("l", `<div class="leaf l">
+              <div class="body" aria-hidden="true">${SIDES.duoLeft}</div>
+              <div class="face"><div class="bezel"><div class="half" part="screen"></div></div></div>
+            </div>`))}</div>
           </div>
           <div class="unseen"><slot></slot></div>`
         : this.device === "detail"

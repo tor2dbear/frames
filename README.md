@@ -113,8 +113,9 @@ glyph of its own, Apple's included if its use is within Apple's licence, with `s
 
 `fold` is its state: `open`, `half` (folded to 90 degrees, standing open like a book) or `closed`;
 `--frame-fold` on the element sets any angle, `180deg` flat. Each half turns about the hinge by
-half of the fold: two flat plates on a hinge, as on the Duo, with a spine set in between their
-square ends outside it and the screen bending round it in a small arc, and the poses, the
+half of the fold: two flat plates on a hinge, as on the Duo, the screen bending round it in a
+small arc, and outside it a spine, narrower than the plates are deep, between their square ends
+that stays put as they turn – set in at 90 degrees, out past them near shut. The poses, the
 scroll and the shadow apply on top. `--frame-fold` is a registered angle, so
 `transition: --frame-fold 0.8s` folds and unfolds it smoothly when `fold` changes, from closed
 as well, and `scroll="unfold"` opens it as it comes up the page and lays it flat by the middle –

@@ -730,30 +730,35 @@ test("a folded Duo shows no light seam across its bend, small and at 2x and 3x",
   }
 });
 
-test("a folded Duo is two plates on a hinge: their square ends outside it, a spine set in between", async () => {
-  // Seen from straight above, far off, standing folded: past the hinge the outline ends in the two
-  // plates' back corners, apart, with the spine set in between them – two tips on one row. An arc
-  // round the bend, or the backs meeting in a point, or a spine flush with them, is one.
-  const page = await browser.newPage({ viewport: { width: 700, height: 600 }, deviceScaleFactor: 3 });
-  await page.goto(`${origin}/t.html?${encodeURIComponent(`<style>body { margin: 0; background: #fff }</style><div style="padding: 60px"><device-frame device="duo" fold="half" style="--frame-width: 30rem; --frame-tilt-x: -90deg; --frame-perspective: 1000000cqw; --frame-shadow-color: transparent"></device-frame></div>`)}`);
-  await page.evaluate(() => customElements.whenDefined("device-frame"));
-  await page.waitForTimeout(150);
-  const png = (await page.screenshot()).toString("base64");
-  const rows = await page.evaluate(async (png) => {
-    const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
-    const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
-    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
-    const dark = (x, y) => { const p = g.getImageData(x, y, 1, 1).data; return (p[0] + p[1] + p[2]) / 3 < 200; };
-    // The dark runs along a row.
-    const runs = (y) => { let n = 0, was = false; for (let x = 0; x < img.width; x++) { const d = dark(x, y); if (d && !was) n++; was = d; } return n; };
-    let top = 0; while (top < img.height && runs(top) === 0) top++;
-    return Array.from({ length: 80 }, (_, i) => runs(top + i));
-  }, png);
-  await page.close();
-  // From the tip down: the two corners apart (two runs), then the spine joining them (one), then
-  // the two arms. A flush spine, a point or an arc is one run from the tip.
-  const apart = rows.slice(0, 20).filter((n) => n === 2).length;
-  assert.ok(apart >= 5, `two corners apart at the tip, the spine set in between: ${rows.slice(0, 40).join("")}`);
+test("a folded Duo is two plates on a hinge: the spine set in between them at 90 degrees, out past them near shut", async () => {
+  // Seen from straight above, far off: past the hinge, at 90 degrees, the outline ends in the two
+  // plates' back corners, apart, with the spine set in between – two tips on a row. The spine stays
+  // put as the plates turn, so near shut it is out past their corners: one run from the tip. An arc
+  // round the bend, a point, or a spine flush with the corners whatever the fold, fails one or other.
+  const tip = async (fold) => {
+    const page = await browser.newPage({ viewport: { width: 700, height: 600 }, deviceScaleFactor: 3 });
+    await page.goto(`${origin}/t.html?${encodeURIComponent(`<style>body { margin: 0; background: #fff }</style><div style="padding: 60px"><device-frame device="duo" style="--frame-fold: ${fold}; --frame-width: 30rem; --frame-tilt-x: -90deg; --frame-perspective: 1000000cqw; --frame-shadow-color: transparent"></device-frame></div>`)}`);
+    await page.evaluate(() => customElements.whenDefined("device-frame"));
+    await page.waitForTimeout(150);
+    const png = (await page.screenshot()).toString("base64");
+    const rows = await page.evaluate(async (png) => {
+      const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+      const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+      const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+      const dark = (x, y) => { const p = g.getImageData(x, y, 1, 1).data; return (p[0] + p[1] + p[2]) / 3 < 200; };
+      // The dark runs along a row.
+      const runs = (y) => { let n = 0, was = false; for (let x = 0; x < img.width; x++) { const d = dark(x, y); if (d && !was) n++; was = d; } return n; };
+      let top = 0; while (top < img.height && runs(top) === 0) top++;
+      return Array.from({ length: 40 }, (_, i) => runs(top + i));
+    }, png);
+    await page.close();
+    // Rows with two runs just below the tip: the corners apart.
+    return [rows.slice(0, 12).filter((n) => n === 2).length, rows.join("")];
+  };
+  const [half, halfRows] = await tip("90deg");
+  assert.ok(half >= 4, `at 90 degrees, two corners apart at the tip, the spine set in between: ${halfRows}`);
+  const [shut, shutRows] = await tip("20deg");
+  assert.ok(shut === 0, `near shut, the spine out past the corners, one run at the tip: ${shutRows}`);
 });
 
 test("a tilted phone shows its side on the side that turns towards you, and only there", async () => {

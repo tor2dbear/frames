@@ -97,27 +97,36 @@ const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 const BEND = { width: 6, slices: 3 };
 // The hinge's side, in its own plane: the spine between the two plates. Its front is the screen's
 // bend; its sides the plates' square ends, from the bend's ends straight back; its back flat, across
-// from one plate's end to the other's, set in from their backs. x across from the hinge, z out of the
+// from one plate's end to the other's, at the depth the spine stays at (SPINE). x across from the hinge, z out of the
 // screen; each slice of the bend turns --leaf / (slices / 2), the first and last half that.
 const bendFront = (k) => {
   const n = BEND.slices, s = `${BEND.width / n} * var(--u)`, L = "var(--leaf)";
   const sum = (f) => Array.from({ length: k }, (_, j) => `${f}(${L} * ${2 * j + 1} / ${2 * n})`).join(" + ") || "0";
   return [`${s} * (${sum("cos")})`, `${s} * (${sum("sin")})`];
 };
-// How far back the spine reaches, of the plates' depth: it sits in between them, set in.
-const SPINE = 0.6;
-// The spine's back corner on the right plate's end, across from the hinge and out of the screen.
-const bendBack = () => {
+// The spine stays put as the plates turn about the hinge: its back lies this far behind the screen's
+// plane, of the plates' depth, whatever the fold. Flat, that is inside the body, and hidden; folded
+// to 90 degrees, set in from the plates' back corners; near shut, out past them – as on the Duo.
+const SPINE = 0.45;
+// And it is narrower than the plates are deep: this wide, of the depth, centred on the hinge.
+const SPINE_W = 0.7;
+// How far along the right plate's end, from the screen, the spine meets it – its side or its back,
+// whichever comes first – or the whole end, the depth, where the spine is out past the corner.
+const spineMeets = () => {
   const [ex, ez] = bendFront(BEND.slices);
-  return [`(${ex} + ${SPINE} * var(--depth) * sin(var(--leaf)))`, `(${ez} - ${SPINE} * var(--depth) * cos(var(--leaf)))`];
+  return `max(0px, min(var(--depth), (${SPINE_W / 2} * var(--depth) - ${ex}) / max(sin(var(--leaf)), 0.01), (${ez} + ${SPINE} * var(--depth)) / max(cos(var(--leaf)), 0.01)))`;
 };
 const capOutline = () => {
-  const n = BEND.slices, front = bendFront, [bx, bz] = bendBack();
+  const n = BEND.slices, front = bendFront, [ex, ez] = bendFront(n), t = spineMeets();
   const pt = (x, z) => `calc(var(--zb) + ${x}) calc(var(--zb) + var(--sz) * (${z}))`;
+  // Where the spine meets the plate's end; then, past a corner, in to the spine's side; and straight
+  // back from there to the spine's back.
+  const px = `(${ex} + ${t} * sin(var(--leaf)))`, pz = `(${ez} - ${t} * cos(var(--leaf)))`, sz = `(-${SPINE} * var(--depth))`;
+  const qx = `min(${px}, ${SPINE_W / 2} * var(--depth))`;
   const pts = [];
   for (let k = n; k > 0; k--) { const [x, z] = front(k); pts.push(pt(`-1 * ${x}`, z)); }
   for (let k = 0; k <= n; k++) { const [x, z] = front(k); pts.push(pt(x, z)); }
-  pts.push(pt(bx, bz), pt(`-1 * ${bx}`, bz));
+  pts.push(pt(px, pz), pt(qx, pz), pt(qx, sz), pt(`-1 * ${qx}`, sz), pt(`-1 * ${qx}`, pz), pt(`-1 * ${px}`, pz));
   return `polygon(${pts.join(", ")})`;
 };
 const DUO = {
@@ -619,9 +628,9 @@ const css = `
   transform-origin: 50% var(--zb); backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: none;
   --c: color-mix(in srgb, var(--metal-hi) calc(var(--lit) * 35%), var(--metal-lo));
   background: var(--c); clip-path: ${capOutline()}; }
-/* The plates' ends behind the spine, facing each other across the hinge: seen past the spine,
-   which is set in from their backs. Only that far – not up to the screen, where they'd show as a line. */
-.pend { position: absolute; top: 0; bottom: 0; width: calc(${1 - SPINE} * var(--depth)); pointer-events: none;
+/* The plates' ends behind the spine, facing each other across the hinge: seen past the spine
+   where it is set in from their backs. Only that far – not up to the screen, where they'd show as a line. */
+.pend { position: absolute; top: 0; bottom: 0; width: calc(var(--depth) - ${spineMeets()}); pointer-events: none;
   backface-visibility: hidden; -webkit-backface-visibility: hidden; background: linear-gradient(var(--metal), var(--metal-lo)); }
 .leaf.r .pend { left: 0; transform-origin: 0 50%; transform: translateZ(calc(-1 * var(--depth))) rotateY(-90deg); }
 .leaf.l .pend { right: 0; transform-origin: 100% 50%; transform: translateZ(calc(-1 * var(--depth))) rotateY(90deg); }

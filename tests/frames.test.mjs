@@ -512,14 +512,14 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
     f.setAttribute("battery", "40"); return f.shadowRoot.querySelector("iframe") === before && f.shadowRoot.querySelectorAll(".icons .battery svg path")[1].getAttribute("stroke-dasharray"); });
   assert.equal(kept, "40 100", "a closed live Duo's battery changes in place");
   // Each flat half shows its half of the inner screen, 951 × 669 points, less the 24 of its bend.
-  for (const [w, h] of open_.halves) { near(w, 451.5, "a half's width"); near(h, 669, "a half's height"); }
+  for (const [w, h] of open_.halves) { near(w, 469.5, "a half's width"); near(h, 669, "a half's height"); }
   // Half: each half turned 45 degrees about the hinge, the other way from the other; no live page.
   // Half: each half turned 45 degrees in all, the other way from the other, through its bend.
   assert.equal(half.l, 45); assert.equal(half.rt, -45);
   assert.equal(half.iframe, null, "an open Duo is a picture");
   assert.equal(some.l, 30, "--frame-fold: 120deg turns each half 30 degrees");
   assert.equal(open_.sides, 2 * (3 + 2 * 18), "each half's sides: three straight, two corners of eighteen facets");
-  assert.equal(open_.slices, 12, "a bend of six slices each side of the hinge");
+  assert.equal(open_.slices, 6, "a bend of three slices each side of the hinge");
   // Closed: 508 × 711 points with the hinge's wider bezel, the outer screen, its island near the top right.
   near(closed.w, 508); near(closed.h, 508 * 711.2 / 507.6, "closed, its shape", 1);
   near(closed.screen.width / closed.screen.height, 466 / 678, "the outer screen", 0.005);
@@ -550,11 +550,11 @@ test("an open Duo covers its screen with a picture of another shape, as a phone 
   const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 0.6, `${msg}: ${x} vs ${y}`);
   // A point is a pixel here. Tall: 951 wide, 1704 × 951 / 786 high, the right half 475.5 along.
   for (const [w, h] of tall) { near(w, 951, "tall, its width"); near(h, 1704 * 951 / 786, "tall, its height"); }
-  near(tall[0][2], 0, "the left half from the picture's left edge"); near(tall[1][2], -499.5, "the right half from past its bend");
+  near(tall[0][2], 0, "the left half from the picture's left edge"); near(tall[1][2], -481.5, "the right half from past its bend");
   // Wide: 669 high, 2560 × 669 / 1600 wide, centred: as much cut at each side.
   const ww = 2560 * 669 / 1600;
   for (const [w, h] of wide) { near(w, ww, "wide, its width"); near(h, 669, "wide, its height"); }
-  near(wide[0][2], (951 - ww) / 2, "centred across"); near(wide[1][2], (951 - ww) / 2 - 499.5, "the right half follows on, past its bend");
+  near(wide[0][2], (951 - ww) / 2, "centred across"); near(wide[1][2], (951 - ww) / 2 - 481.5, "the right half follows on, past its bend");
   await page.close();
 });
 
@@ -730,10 +730,10 @@ test("a folded Duo shows no light seam across its bend, small and at 2x and 3x",
   }
 });
 
-test("a folded Duo is square outside its hinge, rounded only along the screen inside it", async () => {
-  // Seen from straight above, far off, standing folded: the body's outline past the hinge is a point,
-  // the halves' backs meeting, as on the Duo – not an arc round the bend. Just below its tip the
-  // outline is only as wide as two 45-degree edges make it; an arc would be several times wider.
+test("a folded Duo is two plates on a hinge: a flat spine outside it, square, not rounded or pointed", async () => {
+  // Seen from straight above, far off, standing folded: past the hinge the body's outline is flat –
+  // the spine between the two plates' back corners – and runs straight out along the plates. An
+  // arc round the bend, or the backs meeting in a point, is narrow at its tip instead.
   const page = await browser.newPage({ viewport: { width: 700, height: 600 } });
   await page.goto(`${origin}/t.html?${encodeURIComponent(`<style>body { margin: 0; background: #fff }</style><div style="padding: 60px"><device-frame device="duo" fold="half" style="--frame-width: 30rem; --frame-tilt-x: -90deg; --frame-perspective: 1000000cqw; --frame-shadow-color: transparent"></device-frame></div>`)}`);
   await page.evaluate(() => customElements.whenDefined("device-frame"));
@@ -746,10 +746,11 @@ test("a folded Duo is square outside its hinge, rounded only along the screen in
     const dark = (x, y) => { const p = g.getImageData(x, y, 1, 1).data; return (p[0] + p[1] + p[2]) / 3 < 200; };
     const row = (y) => { let n = 0; for (let x = 0; x < img.width; x++) n += dark(x, y); return n; };
     let top = 0; while (top < img.height && row(top) === 0) top++;
-    return [row(top + 6), row(top + 12)];
+    return [row(top + 2), row(top + 6), row(top + 12)];
   }, png);
   await page.close();
-  assert.ok(widths[0] <= 20 && widths[1] <= 34, `a point outside the hinge: ${widths} px wide just below it`);
+  assert.ok(widths[0] >= 20, `a flat spine at the tip, not a point or an arc: ${widths} px wide just below it`);
+  assert.ok(widths[2] - widths[0] <= 20, `straight out along the plates from it: ${widths}`);
 });
 
 test("a tilted phone shows its side on the side that turns towards you, and only there", async () => {

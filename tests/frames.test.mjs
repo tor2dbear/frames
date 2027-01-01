@@ -730,6 +730,28 @@ test("a folded Duo shows no light seam across its bend, small and at 2x and 3x",
   }
 });
 
+test("a folded Duo is square outside its hinge, rounded only along the screen inside it", async () => {
+  // Seen from straight above, far off, standing folded: the body's outline past the hinge is a point,
+  // the halves' backs meeting, as on the Duo – not an arc round the bend. Just below its tip the
+  // outline is only as wide as two 45-degree edges make it; an arc would be several times wider.
+  const page = await browser.newPage({ viewport: { width: 700, height: 600 } });
+  await page.goto(`${origin}/t.html?${encodeURIComponent(`<style>body { margin: 0; background: #fff }</style><div style="padding: 60px"><device-frame device="duo" fold="half" style="--frame-width: 30rem; --frame-tilt-x: -90deg; --frame-perspective: 1000000cqw; --frame-shadow-color: transparent"></device-frame></div>`)}`);
+  await page.evaluate(() => customElements.whenDefined("device-frame"));
+  await page.waitForTimeout(150);
+  const png = (await page.screenshot()).toString("base64");
+  const widths = await page.evaluate(async (png) => {
+    const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+    const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const dark = (x, y) => { const p = g.getImageData(x, y, 1, 1).data; return (p[0] + p[1] + p[2]) / 3 < 200; };
+    const row = (y) => { let n = 0; for (let x = 0; x < img.width; x++) n += dark(x, y); return n; };
+    let top = 0; while (top < img.height && row(top) === 0) top++;
+    return [row(top + 6), row(top + 12)];
+  }, png);
+  await page.close();
+  assert.ok(widths[0] <= 20 && widths[1] <= 34, `a point outside the hinge: ${widths} px wide just below it`);
+});
+
 test("a tilted phone shows its side on the side that turns towards you, and only there", async () => {
   // Turned to face left, the right side comes towards the viewer: the metal shows just past the
   // front's right edge. The left side turns away and shows nothing.

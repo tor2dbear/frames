@@ -95,6 +95,32 @@ const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 // The hinge: the screen bends round it over 24 points on each side, in six slices, rather than
 // creasing at a line.
 const BEND = { width: 24, slices: 6 };
+// The outline of the hinge's side, in its own plane: from the left half's front edge round the bend
+// to the right's, along the screen, then back over the right half's back to where the two backs meet
+// and out along the left's. x across from the hinge, z out of the screen; each slice turns
+// --leaf / 6, the first and last half that.
+const capOutline = () => {
+  const n = BEND.slices, s = `${BEND.width / n} * var(--u)`, L = "var(--leaf)";
+  const sum = (f, k) => Array.from({ length: k }, (_, j) => `${f}(${L} * ${2 * j + 1} / ${2 * n})`).join(" + ") || "0";
+  const pt = (x, z) => `calc(var(--zb) + ${x}) calc(var(--zb) + var(--sz) * (${z}))`;
+  const front = (k) => [`${s} * (${sum("cos", k)})`, `${s} * (${sum("sin", k)})`];
+  // Run on a point into each half, past the bend, so that no seam opens where the two meet.
+  const ex = `(${front(n)[0]} + 4 * var(--u) * cos(${L}))`, ez = `(${front(n)[1]} + 4 * var(--u) * sin(${L}))`;
+  // The back a fifth of a pixel proud of the halves', so that antialiasing leaves no notch where they meet.
+  const d = "(var(--depth) + 0.2px)";
+  const bx = `(${ex} + ${d} * sin(${L}))`, bz = `(${ez} - ${d} * cos(${L}))`;
+  // Where the backs meet – or, folded nearly shut, where they would meet far behind, cut off twice
+  // the depth behind the halves' back corners, square across.
+  const zt = `max(${bz} - ${bx} * tan(min(${L}, 89deg)), ${bz} - 2 * var(--depth))`;
+  const xt = `max(0px, ${bx} - (${bz} - (${zt})) * cos(${L}) / max(sin(${L}), 0.001))`;
+  const pts = [];
+  pts.push(pt(`-1 * ${ex}`, ez));
+  for (let k = n; k > 0; k--) { const [x, z] = front(k); pts.push(pt(`-1 * ${x}`, z)); }
+  for (let k = 0; k <= n; k++) { const [x, z] = front(k); pts.push(pt(x, z)); }
+  pts.push(pt(ex, ez));
+  pts.push(pt(bx, bz), pt(xt, zt), pt(`-1 * ${xt}`, zt), pt(`-1 * ${bx}`, bz));
+  return `polygon(${pts.join(", ")})`;
+};
 const DUO = {
   // No status bar across the top and no home indicator: the system keeps a strip down the right,
   // 84 points wide, for its status column, and tells a page so: a page is laid out across the whole
@@ -553,8 +579,8 @@ const css = `
 .stage > .duo { backface-visibility: visible; -webkit-backface-visibility: visible; }
 /* Each side bends round the hinge in slices, each turned a little more than the last, and ends in
    its flat half: turns of --leaf / 12 at the hinge and into the half, --leaf / 6 between slices,
-   --leaf in all – so a fold is an arc, the screen and the body bending together. Each slice is a
-   strip of the screen, its bezel and its metal, with its own top and bottom sides. */
+   --leaf in all – so the screen folds in an arc. Each slice is a strip of the screen, its bezel and
+   its metal; the top and bottom sides are one piece for the whole hinge (.cap). */
 /* One chain: the left side hangs from the right side's first slice, so that every slice overlaps
    its neighbour within one tree – two separate chains left a crack at the hinge. */
 .bend { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; transform-style: preserve-3d; }
@@ -584,9 +610,18 @@ const css = `
 /* A half's sides without the light line along their front edge: seen at a slant, folded, each
    facet's line showed as a step at the corners, and flickered against the face's own edge. */
 .bend .body i { box-shadow: none; }
-/* A slice's top and bottom sides, longer than the slice by part of the depth: turning about the
-   face, neighbouring slices part at the back, and short strips left wedges between them. */
-.seg > .body i { width: calc(var(--len) * var(--u) + var(--depth) * .6); left: calc(var(--x) * var(--u) - var(--len) * var(--u) / 2 - var(--depth) * .3); }
+/* The open Duo's sides in one tone, as the hinge's are – a shade towards a back that turns a
+   corner can't be drawn on one flat piece – so the two meet without a step. */
+.bend .body i { background: var(--c); }
+/* The hinge's top and bottom sides: one flat piece each, in the plane of the side, not a strip per
+   slice. Its front edge follows the screen round the bend; its back is the two halves' backs run on
+   until they meet – square outside the bend, as on the Duo, whose body does not round there. */
+.cap { position: absolute; --zb: calc(40 * var(--u) + 3 * var(--depth)); left: calc(-1 * var(--zb)); width: calc(2 * var(--zb)); height: calc(2 * var(--zb));
+  transform-origin: 50% var(--zb); backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: none;
+  --c: color-mix(in srgb, var(--metal-hi) calc(var(--lit) * 55%), color-mix(in srgb, var(--metal) 60%, var(--metal-lo)));
+  background: var(--c); clip-path: ${capOutline()}; }
+.cap.t { top: calc(-1 * var(--zb)); transform: rotateX(90deg); --lit: 1; --sz: 1; }
+.cap.b { top: calc(100% - var(--zb)); transform: rotateX(-90deg); --lit: 0; --sz: -1; }
 .face {
   position: absolute;
   inset: 0;
@@ -750,12 +785,11 @@ const sides = ({ w, h, bezel, radius }) => {
 // the left half, none at the right.
 // `first` goes into the first slice: the other side's chain, hung from it.
 const bend = (side, half, first = "") => {
-  const { w, h, bezel } = DUO.inner, sw = BEND.width / BEND.slices, H = h + 2 * bezel;
+  const { w } = DUO.inner, sw = BEND.width / BEND.slices;
   let out = half;
   for (let i = BEND.slices - 1; i >= 0; i--) {
     const x0 = side === "r" ? w / 2 + i * sw : w / 2 - (i + 1) * sw;
-    const strip = (y, a) => `<i style="--x:${(sw / 2).toFixed(2)};--y:${y};--len:${(sw + 1).toFixed(2)};--a:${a}deg"></i>`;
-    out = `<div class="seg ${side}"><div class="body" aria-hidden="true">${strip(0, -90)}${strip(H, 90)}</div>` +
+    out = `<div class="seg ${side}">` +
       `<div class="sface"><div class="sbez"><div class="sscr" style="--x0:${x0};--f:${(side === "l" ? 0.5 + (i + 0.5) / (2 * BEND.slices) : 0.5 - (i + 0.5) / (2 * BEND.slices)).toFixed(3)}"></div></div></div>${out}${i === 0 ? first : ""}</div>`;
   }
   return out;
@@ -933,7 +967,7 @@ export class DeviceFrame extends HTMLElement {
           </div>`
         : opened
         ? `<div class="duo" part="device">
-            <div class="bend">${bend("r", `<div class="leaf r">
+            <div class="bend"><i class="cap t"></i><i class="cap b"></i>${bend("r", `<div class="leaf r">
               <div class="body" aria-hidden="true">${SIDES.duoRight}</div>
               <div class="keys side3d" aria-hidden="true">${BUTTONS.duoRight.replaceAll('class="btn', 'class="k')}</div>
               <div class="keys front" aria-hidden="true">${BUTTONS.duoRight}</div>

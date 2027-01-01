@@ -15,8 +15,8 @@ or closed – and at an angle, like every other device.
   3.45 mm bezel with corners of about 8 mm, across two halves on a hinge down the middle; its
   camera under the glass.
 - **Half** (`fold="half"`, or `--frame-fold` for any angle): each half turns about the hinge by
-  half of the fold, the screen and the body bending round it in slices (since #26), with its own
-  sides; `--frame-fold` animates, and `scroll="unfold"` opens it on scroll.
+  half of the fold, the screen bending round it in slices and the body square outside it (since
+  #26), with its own sides; `--frame-fold` animates, and `scroll="unfold"` opens it on scroll.
 - **Closed**, 84.1 mm wide: the outer screen, 466 × 678 points, 4.13 mm from the hinge on the left,
   with the camera in a 6 mm hole near the top right; `slot="cover"` for its picture, the inner one
   if none.

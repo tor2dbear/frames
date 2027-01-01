@@ -13,8 +13,8 @@ notes from this file.
   and unfolds it, and `scroll="unfold"` opens it as it comes up the page.
 
 ### Changed
-- A folded iPhone Duo bends round its hinge – the screen, the bezel and the body in slices – rather
-  than creasing at a line.
+- A folded iPhone Duo's screen bends round its hinge rather than creasing at a line, while its body
+  stays square outside the bend, as on the real phone.
 
 ### Fixed
 - Safari no longer shows light seams along an open iPhone Duo's outer edges.

@@ -108,8 +108,8 @@ const bendFront = (k) => {
 // plane, of the plates' depth, whatever the fold. Flat, that is inside the body, and hidden; folded
 // to 90 degrees, set in from the plates' back corners; near shut, out past them – as on the Duo.
 const SPINE = 0.45;
-// And it is narrower than the plates are deep: this wide, of the depth, centred on the hinge.
-const SPINE_W = 0.7;
+// And it is this wide, of the depth – most of the two plates together – centred on the hinge.
+const SPINE_W = 1.7;
 // How far along the right plate's end, from the screen, the spine meets it – its side or its back,
 // whichever comes first – or the whole end, the depth, where the spine is out past the corner.
 const spineMeets = () => {

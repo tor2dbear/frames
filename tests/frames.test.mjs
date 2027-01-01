@@ -549,6 +549,17 @@ test("an open Duo covers its screen with a picture of another shape, as a phone 
   await page.close();
 });
 
+test("battery changes only a Duo's ring, never a phone's or a tablet's battery icon", async () => {
+  const page = await open(`<device-frame>${IMG}</device-frame><device-frame device="tablet">${IMG}</device-frame>`);
+  const icons = () => page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => f.shadowRoot.querySelector(".icons .battery svg").getAttribute("viewBox")));
+  const before = await icons();
+  await page.evaluate(() => { for (const f of document.querySelectorAll("device-frame")) f.setAttribute("battery", "20"); });
+  assert.deepEqual(await icons(), before, "set: the same icons");
+  await page.evaluate(() => { for (const f of document.querySelectorAll("device-frame")) f.removeAttribute("battery"); });
+  assert.deepEqual(await icons(), before, "removed: the same icons");
+  await page.close();
+});
+
 test("the Duo's own custom properties do not come in from the page to other devices", async () => {
   const markup = `<device-frame tilt="left" style="--frame-width: 300px">${IMG}</device-frame>`;
   const read = (page) => page.evaluate(() => {

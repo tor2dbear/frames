@@ -801,8 +801,9 @@ export class DeviceFrame extends HTMLElement {
     } else if (name === "crop") {
       this.measure();
     } else if (name === "battery") {
-      // In place, as the clock is: rebuilding would reload a closed Duo's live page.
-      for (const slot of root.querySelectorAll('.icons slot[name="battery"]')) slot.innerHTML = DUO_RING(this.battery);
+      // Only a Duo's ring shows it, redrawn in place, as the clock is: rebuilding would reload a
+      // closed Duo's live page. A phone's or a tablet's battery icon is left as it is.
+      if (this.device === "duo") for (const slot of root.querySelectorAll('.icons slot[name="battery"]')) slot.innerHTML = DUO_RING(this.battery);
     } else if ((name === "fold" && this.device !== "duo") || (name === "orientation" && this.device !== "tablet")) {
       // Nothing to redraw: rebuilding would reload a live page for no change.
     } else {

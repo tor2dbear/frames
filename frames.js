@@ -30,6 +30,7 @@
 //            the status bar and the home indicator), tablet 834x1166 or 1210x790, window 1280x800
 //   time     the status bar's clock (phone, tablet), "9:41" by default
 //   date     the tablet's date beside its clock, "Tue 9 Jan" by default
+//   battery  the Duo's battery, 0 to 100, shown by its ring: full by default, red at 20 or below
 //   ink      the status bar's colour: "auto" (default: follows prefers-color-scheme), "black"
 //            or "white"
 //   title    the window's title; for a live page, also the iframe's accessible name
@@ -82,17 +83,20 @@ const PHONE = { w: 393, h: 852, bezel: 12, radius: 55, top: 54, bottom: 34 };
 // The screen's corners are about 6 mm, 31 points, and the body's concentric with them, 14.6 mm.
 const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 // An iPhone Duo, from Apple's dimensional drawing. Open, 164.60 × 117.80 mm, its inner screen
-// 157.7 × 110.9 mm, 2670 × 1878 pixels: 890 × 626 points (0.1772 mm a point) in a bezel of 3.45 mm,
-// 19.5 points, with corners of about 8 mm. Closed, 84.10 × 117.80 mm, its outer screen 77.17 ×
+// 157.7 × 110.9 mm, 951 × 669 points (0.1658 mm a point; iOS draws it at 3x, 2853 × 2007, and scales
+// that to the panel's 2670 × 1878 pixels, as a screenshot from one shows), in a bezel of 3.45 mm,
+// 20.8 points, with corners of about 8 mm. Closed, 84.10 × 117.80 mm, its outer screen 77.17 ×
 // 112.3 mm, 1398 × 2034 pixels: 466 × 678 points (0.1656 mm), 4.13 mm in from the hinge on the
 // left and 2.75 mm from the other edges; its camera, in a hole 6.07 mm across, 73.39 mm from the hinge
 // near the top right. The inner screen's camera is under the glass, unseen. The right
 // half stays put; the left one folds over it.
 const DUO = {
   // No status bar across the top and no home indicator: the system keeps a strip down the right,
-  // 85 points wide, for its status column, and a page stays out of it.
-  inner: { w: 890, h: 626, bezel: 19.5, radius: 48, top: 0, bottom: 0, right: 85 },
-  outer: { w: 466, h: 678, bezel: 16.6, hinge: 8.4, radius: 48, top: 0, bottom: 0, right: 85 },
+  // 84 points wide, for its status column, and tells a page so: a page is laid out across the whole
+  // screen, 951 or 466 wide, with env(safe-area-inset-right) at 84 – its background can run on under
+  // the column while its content keeps out of it, as a screenshot from a Duo shows.
+  inner: { w: 951, h: 669, bezel: 20.8, radius: 48, top: 0, bottom: 0, right: 84 },
+  outer: { w: 466, h: 678, bezel: 16.6, hinge: 8.4, radius: 48, top: 0, bottom: 0, right: 84 },
 };
 
 const css = `
@@ -521,21 +525,21 @@ const css = `
    half-folded Duo stands open like a book. The inner picture is drawn twice, once in each half: the
    element's own picture stays in the page, unseen, for its alt text and to follow the theme. */
 /* The Duo's status bar is a column at the top right of either screen, as iOS draws it there: the
-   clock, and under it Wi-Fi in a ring; no signal and no battery. Closed, the camera's hole – 6 mm
-   across – stands above them. Its centre is 52 points in from the right edge; heights from Apple's
-   own pictures of the Duo. */
+   clock, and under it Wi-Fi inside a ring that is the battery; no signal. Closed, the camera's hole – 6 mm
+   across – stands above them. Its centre is 48 points in from the right edge, the clock 37 above the
+   ring's centre, as a screenshot from a Duo shows. */
 :host([device="duo"]) { --col-time: 35; --col-ring: 73; }
-:host([device="duo"][fold="closed"]) { --col-time: 90; --col-ring: 126; --island-w: 36; --island-h: 36; --island-top: 27; --island-left: calc((466 - 52) * var(--u)); }
+:host([device="duo"][fold="closed"]) { --col-time: 90; --col-ring: 126; --island-w: 36; --island-h: 36; --island-top: 27; --island-left: calc((466 - 48) * var(--u)); }
 /* Closed, the Duo is square at its hinge, on the left: a band of the metal, 2.5 mm, then 1.6 mm of
    black, and the screen's corners there nearly square. Only its right side is rounded. */
 :host([device="duo"][fold="closed"]) .phone { padding-left: calc(15 * var(--u)); border-radius: calc(1.5 * var(--u)) var(--radius) var(--radius) calc(1.5 * var(--u)); }
 :host([device="duo"][fold="closed"]) .bezel { padding-left: calc((var(--bz) + var(--bz-x) - 15) * var(--u)); border-radius: calc(1 * var(--u)) calc((var(--sr) + var(--bz) - 2.2) * var(--u)) calc((var(--sr) + var(--bz) - 2.2) * var(--u)) calc(1 * var(--u)); }
 :host([device="duo"][fold="closed"]) .screen { border-radius: calc(3 * var(--u)) calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) calc(3 * var(--u)); }
 :host([device="duo"][fold="closed"]) .flat { border-radius: 0 var(--radius) var(--radius) 0; }
-:host([device="duo"]) .time { left: auto; right: calc(52 * var(--u)); width: auto; transform: translateX(50%); top: calc((var(--col-time) - 8) * var(--u)); font-size: calc(16 * var(--u)); }
-:host([device="duo"]) .icons { left: auto; right: calc((52 - 20) * var(--u)); top: calc((var(--col-ring) - 20) * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
+:host([device="duo"]) .time { left: auto; right: calc(48 * var(--u)); width: auto; transform: translateX(50%); top: calc((var(--col-time) - 8) * var(--u)); font-size: calc(16 * var(--u)); }
+:host([device="duo"]) .icons { left: auto; right: calc((48 - 20) * var(--u)); top: calc((var(--col-ring) - 20) * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 :host([device="duo"]) .icons .battery { left: 0; top: 0; width: 100%; height: 100%; }
-:host([device="duo"]) .icons .wifi { left: calc(50% - 9 * var(--u)); top: calc(50% - 8 * var(--u)); width: calc(18 * var(--u)); height: calc(13 * var(--u)); }
+:host([device="duo"]) .icons .wifi { left: calc(50% - 10.5 * var(--u)); top: calc(50% - 8.5 * var(--u)); width: calc(21 * var(--u)); height: calc(15.2 * var(--u)); }
 .duo { position: relative; aspect-ratio: ${DUO.inner.w + 2 * DUO.inner.bezel} / ${DUO.inner.h + 2 * DUO.inner.bezel}; transform-style: preserve-3d; }
 .stage > .duo { backface-visibility: visible; -webkit-backface-visibility: visible; }
 .leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; }
@@ -650,12 +654,22 @@ const ICONS = (signal = SIGNAL) => `<span class="icons" aria-hidden="true">
 </span>`;
 
 // The Duo's status: Wi-Fi inside a ring, the ring being the battery – its level a line round the
-// top, the rest of the way a row of dots along the bottom – as Apple's pictures of the Duo show it.
+// top, a row of dots along the bottom – as Apple's pictures and a screenshot from a Duo show it.
 // Drawn here, not taken from Apple: their glyphs are theirs. The slots take a page's own, the ring
 // with slot="battery".
-const DUO_ICONS = `<span class="icons" aria-hidden="true">
-  <span class="battery"><slot name="battery"><svg viewBox="0 0 40 40"><path d="M8.11 34.17A18.5 18.5 0 1 1 31.89 34.17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".5"/><g opacity=".5"><circle cx="28.69" cy="36.33" r="1.15"/><circle cx="24.48" cy="37.95" r="1.15"/><circle cx="20.00" cy="38.50" r="1.15"/><circle cx="15.52" cy="37.95" r="1.15"/><circle cx="11.31" cy="36.33" r="1.15"/></g></svg></slot></span>
-  <span class="wifi"><slot name="wifi"><svg viewBox="0 0 18 13"><circle cx="9" cy="11" r="1.55"/><path d="M5.46 7.46A5 5 0 0 1 12.54 7.46M2.64 4.64A9 9 0 0 1 15.36 4.64" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></slot></span>
+const DUO_RING = (level) => {
+  // The level, 0 to 100: a line from the bottom left round over the top, the rest faint; at 20 or
+  // below it turns red and shows its number at the top, where the line leaves room for it. Along
+  // the bottom, four dots. Sizes from a screenshot of a Duo.
+  const low = level <= 20, track = low ? "M8.11 34.17A18.5 18.5 0 0 1 13.67 2.62M26.33 2.62A18.5 18.5 0 0 1 31.89 34.17" : "M8.11 34.17A18.5 18.5 0 1 1 31.89 34.17";
+  return `<svg viewBox="0 0 40 40"><path d="${track}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".28"/>` +
+    (level > 0 ? `<path d="M8.11 34.17A18.5 18.5 0 1 1 31.89 34.17" pathLength="100" stroke-dasharray="${level} 100" fill="none" stroke="${low ? "#ff3b30" : "currentColor"}" stroke-width="3" stroke-linecap="round" opacity="${low ? 1 : .7}"/>` : "") +
+    `<g><circle cx="10.06" cy="35.60" r="1.7"/><circle cx="16.53" cy="38.17" r="1.7"/><circle cx="23.47" cy="38.17" r="1.7"/><circle cx="29.94" cy="35.60" r="1.7"/></g>` +
+    (low ? `<text x="20" y="5.2" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="currentColor" font-family="-apple-system, BlinkMacSystemFont, system-ui, sans-serif">${level}</text>` : "") + `</svg>`;
+};
+const DUO_ICONS = (level = 100) => `<span class="icons" aria-hidden="true">
+  <span class="battery"><slot name="battery">${DUO_RING(level)}</slot></span>
+  <span class="wifi"><slot name="wifi"><svg viewBox="0 0 18 13"><circle cx="9" cy="11" r="1.8"/><path d="M5.46 7.46A5 5 0 0 1 12.54 7.46M2.64 4.64A9 9 0 0 1 15.36 4.64" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></slot></span>
 </span>`;
 
 // The buttons: the side (l, r or t, the top), where along it and how long, in points.
@@ -672,7 +686,7 @@ const BUTTONS = {
   // 57.73 mm from the hinge; the side button with Touch ID and Camera Control on its right side,
   // centred 42.87 and 84.97 mm from the top. In points of the closed Duo, and of one open half.
   duoClosed: [["t", 235, 65.7], ["t", 315.8, 65.7], ["r", 202.4, 112.9], ["r", 461.5, 103]].map(button).join(""),
-  duoRight: [["t", 219.3, 61.4], ["t", 295.1, 61.4], ["r", 189, 105.5], ["r", 431.3, 96.5]].map(button).join(""),
+  duoRight: [["t", 234.7, 65.6], ["t", 315.4, 65.6], ["r", 202.2, 112.8], ["r", 461, 103.1]].map(button).join(""),
 };
 
 // A handheld's sides: one strip on each straight side and nine round each corner, given as the
@@ -746,7 +760,7 @@ try {
 } catch {} // already registered, by another copy of this file
 
 export class DeviceFrame extends HTMLElement {
-  static observedAttributes = ["device", "orientation", "fold", "src", "viewport", "time", "date", "title", "crop"];
+  static observedAttributes = ["device", "orientation", "fold", "src", "viewport", "time", "date", "battery", "title", "crop"];
 
   constructor() {
     super();
@@ -786,6 +800,10 @@ export class DeviceFrame extends HTMLElement {
       if (live) live.title = after || "Live page";
     } else if (name === "crop") {
       this.measure();
+    } else if (name === "battery") {
+      // Only a Duo's ring shows it, redrawn in place, as the clock is: rebuilding would reload a
+      // closed Duo's live page. A phone's or a tablet's battery icon is left as it is.
+      if (this.device === "duo") for (const slot of root.querySelectorAll('.icons slot[name="battery"]')) slot.innerHTML = DUO_RING(this.battery);
     } else if ((name === "fold" && this.device !== "duo") || (name === "orientation" && this.device !== "tablet")) {
       // Nothing to redraw: rebuilding would reload a live page for no change.
     } else {
@@ -802,6 +820,13 @@ export class DeviceFrame extends HTMLElement {
   get fold() {
     const f = this.getAttribute("fold");
     return f === "half" || f === "closed" ? f : "open";
+  }
+
+  // The Duo's battery, 0 to 100: a whole number; full when unset, empty or not a number.
+  get battery() {
+    const raw = (this.getAttribute("battery") || "").trim();
+    const b = raw ? Math.round(Number(raw)) : NaN;
+    return Number.isFinite(b) ? Math.min(100, Math.max(0, b)) : 100;
   }
 
   // The tablet's way up; the phone stands.
@@ -821,6 +846,7 @@ export class DeviceFrame extends HTMLElement {
     const vp = size(this.getAttribute("viewport"), handheld ? { w: geo.w - (geo.right || 0), h: geo.h - geo.top - geo.bottom } : { w: 1280, h: 800 });
     const kind = tablet ? this.orientation : closed ? "duoClosed" : "phone";
     const time = escape(this.getAttribute("time") || "9:41");
+    const battery = this.battery;
     // Closed, the Duo shows a picture of its own for the outer screen, or else the inner one's.
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : closed ? `<slot name="cover"><slot></slot></slot>` : "<slot></slot>";
     const statusInner = `<span class="time">${time}</span>`;
@@ -839,7 +865,7 @@ export class DeviceFrame extends HTMLElement {
                 ${live}
                 <div class="status" aria-hidden="true">${tablet
                   ? `<span class="clock"><span class="time">${time}</span><span class="date">${escape(this.getAttribute("date") || "Tue 9 Jan")}</span></span>${ICONS("")}`
-                  : `<span class="time">${time}</span><span class="island"></span>${closed ? DUO_ICONS : ICONS()}`}</div>
+                  : `<span class="time">${time}</span><span class="island"></span>${closed ? DUO_ICONS(battery) : ICONS()}`}</div>
                 <div class="home" aria-hidden="true"></div>
               </div>
             </div>
@@ -854,7 +880,7 @@ export class DeviceFrame extends HTMLElement {
               <div class="body" aria-hidden="true">${SIDES.duoRight}</div>
               <div class="keys side3d" aria-hidden="true">${BUTTONS.duoRight.replaceAll('class="btn', 'class="k')}</div>
               <div class="keys front" aria-hidden="true">${BUTTONS.duoRight}</div>
-              <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}${DUO_ICONS}</div></div></div></div>
+              <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}${DUO_ICONS(battery)}</div></div></div></div>
             </div>
           </div>
           <div class="unseen"><slot></slot></div>`
@@ -877,7 +903,8 @@ export class DeviceFrame extends HTMLElement {
     }
     if (src) {
       this.viewportWidth = vp.w;
-      // A live page on a closed Duo keeps out of the strip down the right, as it would on the device.
+      // A live page on a closed Duo is laid out left of the strip down the right: in an iframe its
+      // env(safe-area-inset-right) is 0, so it can't be told to keep its content out of it.
       this.liveShare = handheld && geo.right ? (geo.w - geo.right) / geo.w : 1;
       this.resize.observe(this.shadowRoot.querySelector(".screen, .view"));
     }
@@ -896,7 +923,7 @@ export class DeviceFrame extends HTMLElement {
     }
     const url = img.currentSrc || img.src;
     if (url) stage.style.setProperty("--inner", `url("${url.replace(/["\\]/g, "\\$&")}")`);
-    // Cover the inner screen, 890 × 626 points, as object-fit: cover does, from the top and centred
+    // Cover the inner screen, 951 × 669 points, as object-fit: cover does, from the top and centred
     // across: a taller picture is cut at the bottom, a wider one at both sides.
     const iw = img.naturalWidth || +img.getAttribute("width"), ih = img.naturalHeight || +img.getAttribute("height");
     if (iw && ih) {

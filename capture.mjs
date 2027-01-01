@@ -14,7 +14,7 @@
 //       url: "/app/#/all",
 //       device: "phone",                  // or "tablet", "duo", "window"
 //       orientation: "landscape",         // tablet only: 834x1210 standing, 1210x834 lying
-//       screen: "outer",                  // duo only: the inner screen, 890x626, by default; the
+//       screen: "outer",                  // duo only: the inner screen, 951x669, by default; the
 //                                         // outer one, 466x678, for a closed Duo
 //       viewport: "1280x800",             // window only; a phone is 393x852
 //       themes: ["light", "dark"],
@@ -38,8 +38,8 @@ export const PHONE = { width: 393, height: 852, insets: { top: 59, right: 0, bot
 export const TABLET = { width: 834, height: 1210, insets: { top: 24, right: 0, bottom: 20, left: 0 } };
 export const DUO = {
   // The Duo keeps a strip down the right for its status column, and nothing across the top or bottom.
-  inner: { width: 890, height: 626, insets: { top: 0, right: 85, bottom: 0, left: 0 } },
-  outer: { width: 466, height: 678, insets: { top: 0, right: 85, bottom: 0, left: 0 } },
+  inner: { width: 951, height: 669, insets: { top: 0, right: 84, bottom: 0, left: 0 } },
+  outer: { width: 466, height: 678, insets: { top: 0, right: 84, bottom: 0, left: 0 } },
 };
 export const WINDOW = { width: 1280, height: 800 };
 

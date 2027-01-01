@@ -435,8 +435,8 @@ test("a tablet is an iPad, standing or lying: its screen, status bar, camera, bu
 });
 
 test("a Duo folds: open across two halves, half-folded like a book, or closed on its outer screen", async () => {
-  const inner = '<img src="/demo/screens/duo-light.png" width="1780" height="1252" alt="Tides, open">';
-  const page = await open(`<device-frame device="duo" style="--frame-width: 929px">${inner}</device-frame>
+  const inner = '<img src="/demo/screens/duo-light.png" width="1902" height="1338" alt="Tides, open">';
+  const page = await open(`<device-frame device="duo" style="--frame-width: 992.6px">${inner}</device-frame>
     <device-frame device="duo" fold="half" src="/demo/app.html">${inner}</device-frame>
     <device-frame device="duo" style="--frame-fold: 120deg">${inner}</device-frame>
     <device-frame device="duo" fold="closed" style="--frame-width: 508px">${inner}<img slot="cover" src="/demo/screens/duo-outer-light.png" width="932" height="1356" alt="Tides, closed"></device-frame>
@@ -471,8 +471,8 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   }));
   const [open_, half, some, closed, bare, live] = parts;
   const near = (x, y, msg, d = 0.5) => assert.ok(Math.abs(x - y) < d, `${msg}: ${x} vs ${y}`);
-  // Open: 929 × 665 points, a point a pixel here; two halves, flat, each with the picture.
-  near(open_.w, 929, "open, its width"); near(open_.h, 665, "and its height");
+  // Open: 992.6 × 710.6 points, a point a pixel here; two halves, flat, each with the picture.
+  near(open_.w, 992.6, "open, its width"); near(open_.h, 710.6, "and its height");
   assert.equal(open_.leaves, 2);
   assert.ok(open_.l === "none" || /^matrix(3d)?\(1, 0, 0, 1|^matrix3d\(1, 0, 0, 0, 0, 1/.test(open_.l), `flat: ${open_.l}`);
   assert.ok(open_.bg.includes(open_.src), "the picture in each half");
@@ -482,8 +482,28 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   near((open_.clock.left + open_.clock.right) / 2, (open_.ring.left + open_.ring.right) / 2, "one column", 1);
   assert.equal(open_.home, false, "no home indicator");
   assert.deepEqual(open_.glyphs, ["battery", "wifi"], "Wi-Fi inside the battery's ring, no signal");
-  // Each half shows its half of the picture: 445 × 626 points, the picture 200 % wide across them.
-  for (const [w, h] of open_.halves) { near(w, 445, "a half's width"); near(h, 626, "a half's height"); }
+  // The ring is the battery: full by default; at 20, red with its number.
+  const ring = (el) => page.evaluate((i) => {
+    const r = document.querySelectorAll("device-frame")[i].shadowRoot.querySelector(".icons .battery svg");
+    return [r.querySelectorAll("path")[1].getAttribute("stroke-dasharray"), r.querySelectorAll("path")[1].getAttribute("stroke"), r.querySelector("text")?.textContent ?? null];
+  }, el);
+  assert.deepEqual(await ring(0), ["100 100", "currentColor", null]);
+  await page.evaluate(() => document.querySelector("device-frame").setAttribute("battery", "20"));
+  assert.deepEqual(await ring(0), ["20 100", "#ff3b30", "20"]);
+  // Empty or not a number is full; out of range is clamped; at 0 no line is drawn at all.
+  const level = (v) => page.evaluate((v) => { const f = document.querySelector("device-frame"); f.setAttribute("battery", v);
+    const paths = f.shadowRoot.querySelectorAll(".icons .battery svg path"); return paths.length > 1 ? paths[1].getAttribute("stroke-dasharray") : "none"; }, v);
+  assert.equal(await level(""), "100 100"); assert.equal(await level("abc"), "100 100");
+  assert.equal(await level("150"), "100 100"); assert.equal(await level("-5"), "none");
+  await page.evaluate(() => document.querySelector("device-frame").removeAttribute("battery"));
+  assert.equal(await ring(0).then((r) => r[0]), "100 100", "removed: full again");
+  // Closed too, and in place: the live page is not reloaded.
+  assert.deepEqual(await ring(3), ["100 100", "currentColor", null], "the closed Duo's ring");
+  const kept = await page.evaluate(() => { const f = document.querySelectorAll("device-frame")[5], before = f.shadowRoot.querySelector("iframe");
+    f.setAttribute("battery", "40"); return f.shadowRoot.querySelector("iframe") === before && f.shadowRoot.querySelectorAll(".icons .battery svg path")[1].getAttribute("stroke-dasharray"); });
+  assert.equal(kept, "40 100", "a closed live Duo's battery changes in place");
+  // Each half shows its half of the inner screen, 951 × 669 points.
+  for (const [w, h] of open_.halves) { near(w, 475.5, "a half's width"); near(h, 669, "a half's height"); }
   // Half: each half turned 45 degrees about the hinge, the other way from the other; no live page.
   const turn = (m) => Math.round(Math.acos(+m.match(/^matrix3d\(([^,]+)/)[1]) * 180 / Math.PI);
   assert.equal(turn(half.l), 45); assert.equal(turn(half.rt), 45);
@@ -503,14 +523,14 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   assert.deepEqual(bare.shown, ["Tides, open"], "or the inner one, without a cover");
   assert.equal(closed.fills, true, "a plain <img> as the cover fills the outer screen");
   assert.equal(bare.fills, true, "and so does the inner one, without a cover");
-  assert.deepEqual(live.iframe, ["381", "678"], "closed, a live page at the outer screen's size, out of the strip down the right");
+  assert.deepEqual(live.iframe, ["382", "678"], "closed, a live page left of the strip down the right, which an iframe can't be told of");
   await page.close();
 });
 
 test("an open Duo covers its screen with a picture of another shape, as a phone does, not stretched", async () => {
   // A tall picture (786 × 1704) is cut at the bottom; a wide one (2560 × 1600) at both sides.
-  const page = await open(`<device-frame device="duo" style="--frame-width: 929px"><img src="/demo/screens/phone-light.png" alt=""></device-frame>
-    <device-frame device="duo" style="--frame-width: 929px"><img src="/demo/screens/window-light.png" alt=""></device-frame>`, { viewport: { width: 1000, height: 1600 } });
+  const page = await open(`<device-frame device="duo" style="--frame-width: 992.6px"><img src="/demo/screens/phone-light.png" alt=""></device-frame>
+    <device-frame device="duo" style="--frame-width: 992.6px"><img src="/demo/screens/window-light.png" alt=""></device-frame>`, { viewport: { width: 1000, height: 1600 } });
   await page.waitForFunction(() => [...document.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth));
   await page.waitForTimeout(100);
   const [tall, wide] = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) =>
@@ -519,13 +539,24 @@ test("an open Duo covers its screen with a picture of another shape, as a phone 
       return [...st.backgroundSize.split(" "), st.backgroundPositionX].map(parseFloat);
     })));
   const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 0.6, `${msg}: ${x} vs ${y}`);
-  // A point is a pixel here. Tall: 890 wide, 1704 × 890 / 786 high, the right half 445 along.
-  for (const [w, h] of tall) { near(w, 890, "tall, its width"); near(h, 1704 * 890 / 786, "tall, its height"); }
-  near(tall[0][2], 0, "the left half from the picture's left edge"); near(tall[1][2], -445, "the right half from its middle");
-  // Wide: 626 high, 2560 × 626 / 1600 wide, centred: as much cut at each side.
-  const ww = 2560 * 626 / 1600;
-  for (const [w, h] of wide) { near(w, ww, "wide, its width"); near(h, 626, "wide, its height"); }
-  near(wide[0][2], (890 - ww) / 2, "centred across"); near(wide[1][2], (890 - ww) / 2 - 445, "the right half follows on");
+  // A point is a pixel here. Tall: 951 wide, 1704 × 951 / 786 high, the right half 475.5 along.
+  for (const [w, h] of tall) { near(w, 951, "tall, its width"); near(h, 1704 * 951 / 786, "tall, its height"); }
+  near(tall[0][2], 0, "the left half from the picture's left edge"); near(tall[1][2], -475.5, "the right half from its middle");
+  // Wide: 669 high, 2560 × 669 / 1600 wide, centred: as much cut at each side.
+  const ww = 2560 * 669 / 1600;
+  for (const [w, h] of wide) { near(w, ww, "wide, its width"); near(h, 669, "wide, its height"); }
+  near(wide[0][2], (951 - ww) / 2, "centred across"); near(wide[1][2], (951 - ww) / 2 - 475.5, "the right half follows on");
+  await page.close();
+});
+
+test("battery changes only a Duo's ring, never a phone's or a tablet's battery icon", async () => {
+  const page = await open(`<device-frame>${IMG}</device-frame><device-frame device="tablet">${IMG}</device-frame>`);
+  const icons = () => page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => f.shadowRoot.querySelector(".icons .battery svg").getAttribute("viewBox")));
+  const before = await icons();
+  await page.evaluate(() => { for (const f of document.querySelectorAll("device-frame")) f.setAttribute("battery", "20"); });
+  assert.deepEqual(await icons(), before, "set: the same icons");
+  await page.evaluate(() => { for (const f of document.querySelectorAll("device-frame")) f.removeAttribute("battery"); });
+  assert.deepEqual(await icons(), before, "removed: the same icons");
   await page.close();
 });
 

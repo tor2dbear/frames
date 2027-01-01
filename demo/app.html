@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tides</title>
 <!-- A made-up app for the demo: a header under the status bar and a toolbar above the home
-     indicator, both placed with env(safe-area-inset-*), the way a Home Screen app does it. -->
+     indicator, both placed with env(safe-area-inset-*), the way a Home Screen app does it – and out of
+     a strip down the right, where an iPhone Duo keeps its status. -->
 <style>
   :root { --bg: #f7f6f3; --ink: #1d1c1a; --ink-2: #66625b; --line: #e6e3dd; --accent: #2f6f8f; color-scheme: light dark; }
   @media (prefers-color-scheme: dark) { :root { --bg: #000; --ink: #e8e6e1; --ink-2: #8f8b84; --line: #2c2b29; --accent: #7fb6d1; } }
   * { box-sizing: border-box; }
+  html { padding-right: env(safe-area-inset-right); }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
   header { position: sticky; top: 0; padding: calc(env(safe-area-inset-top) + 12px) 20px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
   h1 { margin: 0; font-size: 28px; }
@@ -17,7 +19,7 @@
   li { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
   li b { font-weight: 600; }
   li span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 12px 0 calc(env(safe-area-inset-bottom) + 6px); background: var(--bg); border-top: 1px solid var(--line); color: var(--accent); font-weight: 600; font-size: 14px; }
+  nav { position: fixed; left: 0; right: env(safe-area-inset-right); bottom: 0; display: flex; justify-content: space-around; padding: 12px 0 calc(env(safe-area-inset-bottom) + 6px); background: var(--bg); border-top: 1px solid var(--line); color: var(--accent); font-weight: 600; font-size: 14px; }
   @media (min-width: 700px) { body { max-width: 640px; margin: 0 auto; } nav { position: static; } }
 </style>
 </head>

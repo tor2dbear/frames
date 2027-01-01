@@ -1,6 +1,6 @@
 # frames
 
-A phone, a tablet, a window and a detail, as one web component. The frame draws everything that belongs to the
+A phone, a tablet, a foldable, a window and a detail, as one web component. The frame draws everything that belongs to the
 device – the bezel, the status bar, the Dynamic Island, the home indicator, a window's title bar –
 so a screenshot holds the page and nothing else, and one picture fits any frame.
 
@@ -24,6 +24,10 @@ so a screenshot holds the page and nothing else, and one picture fits any frame.
   <img src="tablet.png" width="2420" height="1668" alt="…">
 </device-frame>
 
+<device-frame device="duo" fold="half">
+  <img src="inner.png" width="1780" height="1252" alt="…">
+</device-frame>
+
 <device-frame device="detail" crop="0 246 786 206">
   <img src="list-light.png" width="786" height="1704" alt="…">
 </device-frame>
@@ -35,8 +39,9 @@ No build step and no dependencies: one file, for any page. **See it at [frames.t
 
 | Attribute  | |
 | --- | --- |
-| `device`   | `phone` (default), `tablet` (see [An iPad](#an-ipad)), `window` or `detail` (see [A detail](#a-detail)) |
+| `device`   | `phone` (default), `tablet` (see [An iPad](#an-ipad)), `duo` (see [An iPhone Duo](#an-iphone-duo)), `window` or `detail` (see [A detail](#a-detail)) |
 | `orientation` | the tablet's: `portrait` (default) or `landscape` |
+| `fold`     | the Duo's: `open` (default), `half` or `closed` |
 | `crop`     | a detail's part of the picture: `x y width height`, in the file's pixels |
 | `src`      | a page to show live, instead of the element's children |
 | `viewport` | the live page's size in CSS pixels. A phone's is `393x764`, the screen between the status bar and the home indicator; a tablet's `834x1166`, or `1210x790` lying; a window's `1280x800` |
@@ -89,6 +94,43 @@ its buttons on its sides.
 </device-frame>
 ```
 
+### An iPhone Duo
+
+`device="duo"` is Apple's foldable, measured from its dimensional drawing. Open, it is 164.6 ×
+117.8 mm, and its inner screen, 890 × 626 points, runs across two halves on a hinge down the
+middle; its camera is under the glass. Closed, it is 84.1 mm wide, the hinge on the left, and
+shows its outer screen, 466 × 678 points, with the camera in a hole near the top right. It has no
+Dynamic Island and no home indicator: the status bar is a column at the top right – the clock, and
+under it Wi-Fi inside a ring that is the battery, under the camera when closed.
+
+The status icons, the Duo's ring among them, are drawn for frames, not Apple's own: Apple's glyphs
+are licensed for its platforms and can't be handed out with the component. A page can put in a
+glyph of its own, Apple's included if its use is within Apple's licence, with `slot="wifi"`,
+`slot="battery"` (the Duo's ring) or `slot="signal"`. The volume buttons are on the top of the right half, the side button and Camera Control
+on its right side.
+
+`fold` is its state: `open`, `half` (folded to 90 degrees, standing open like a book) or `closed`;
+`--frame-fold` on the element sets any angle, `180deg` flat. Each half turns about the hinge by half of the fold,
+with its own sides, and the poses, the scroll and the shadow apply on top. The inner picture is
+the element's own; a closed Duo shows a picture with `slot="cover"`, or else the inner one.
+
+```html
+<device-frame device="duo" fold="half" style="--frame-tilt-x: 12deg">
+  <picture>
+    <source srcset="duo-dark.png" media="(prefers-color-scheme: dark)">
+    <img src="duo-light.png" width="1780" height="1252" alt="…">
+  </picture>
+  <img slot="cover" src="duo-outer.png" width="932" height="1356" alt="…">
+</device-frame>
+```
+
+Open, the picture is drawn in each half from the one the page shows – the dark one in dark mode –
+while the element's own stays in the page, unseen, for its alt text. It must be an `<img>` or a
+`<picture>` directly in the element, and not use `sizes="auto"`: unseen, it would pick the
+smallest source. A live page (`src`) is for a
+closed Duo only: an open one would need it twice. It is laid out out of the strip down the right,
+381 × 678 by default.
+
 ### A detail
 
 `device="detail"` shows a part of a picture, enlarged, in a rounded rectangle with no device round
@@ -134,7 +176,8 @@ phone standing straight up. `tilt` gives a pose; the custom properties set one, 
 | `--frame-tilt-y` | turns it about its vertical axis: positive faces it to the right |
 | `--frame-skew-x`, `--frame-skew-y` | slants it, as `skewX()` and `skewY()` do |
 | `--frame-perspective` | how far away the eye is: `400cqw`, four times the frame's width, so a small frame tilts like a large one; `none` for no foreshortening |
-| `--frame-depth` | how deep a tilted phone or tablet is: `11.5cqw`, an iPhone's depth against its width, or an iPad's, `3cqw` (`2.1cqw` lying); `0` for none. A window or a detail has no depth |
+| `--frame-fold` | how far a Duo is open: `180deg` flat, `90deg` with `fold="half"` |
+| `--frame-depth` | how deep a tilted phone, tablet or Duo is: `11.5cqw`, an iPhone's depth against its width, or an iPad's, `3cqw` (`2.1cqw` lying); `0` for none. A window or a detail has no depth |
 | `--frame-lift` | how far the device stands off the surface its shadow lies on: `0` by default. Higher, and the shadow drops and softens |
 | `--frame-light` | where the light comes from: `0deg`, straight above; positive from the left, so the shadow reaches out to the right, and longer |
 | `--frame-shadow-color` | the shadow's colour and strength: `rgb(0 0 0 / .45)`; `transparent` for none |
@@ -221,6 +264,7 @@ export default {
   shots: [
     { name: "list", url: "/app/#/all", device: "phone" },
     { name: "tablet", url: "/app/", device: "tablet", orientation: "landscape" },
+    { name: "duo", url: "/app/", device: "duo" },                       // or screen: "outer"
     { name: "desktop", url: "/app/", device: "window", viewport: "1280x800" },
   ],
 };
@@ -235,7 +279,11 @@ insets as 0, so `env(safe-area-inset-*)` is replaced with the device's own (59 a
 the bottom) in every stylesheet and inline style while the picture is taken. The content then sits
 below the status bar and above the home indicator, and the status bar itself is left to the
 frame. **A tablet shot** is the same on an 11-inch iPad Pro: 834 × 1210, or 1210 × 834 with
-`orientation: "landscape"`, with 24 at the top and 20 at the bottom.
+`orientation: "landscape"`, with 24 at the top and 20 at the bottom. **A Duo shot** is its inner
+screen, 890 × 626, or with `screen: "outer"` its outer one, 466 × 678 – on either, nothing across
+the top or bottom and 85 down the right, where the Duo keeps its status column, so a page that uses
+`env(safe-area-inset-right)` stays out from under it. A picture taken some other way should leave
+that strip empty too.
 
 ## Tests
 
@@ -262,7 +310,7 @@ version's notes. The rules are the shared ones of the tor2dbear repos, vendored 
 
 A few static pages, sharing `site.css` and one menu: the front page (`index.html`: the devices,
 and what every device can do – poses, scroll, shadow, the common attributes, `frames-capture`), a
-page per device (`phone/`, `tablet/`, `window/`, `detail/`: what it draws and its own attributes) and the playground
+page per device (`phone/`, `tablet/`, `duo/`, `window/`, `detail/`: what it draws and its own attributes) and the playground
 (`demo/tilt.html`, with a choice of device). A new device gets a page of its own, a card on the
 front page and a link in the menu of every page. The footer of every page names the version: bump
 it with `package.json`.

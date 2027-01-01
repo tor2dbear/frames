@@ -9,6 +9,7 @@
 //   <device-frame device="phone" src="/app/"></device-frame>     ← a live page
 //   <device-frame device="window" title="Margin"><img …></device-frame>
 //   <device-frame device="tablet" orientation="landscape"><img …></device-frame>
+//   <device-frame device="duo" fold="half"><img …></device-frame>   ← an iPhone Duo, folding
 //   <device-frame device="detail" crop="0 246 786 206"><img …></device-frame>  ← a part of a picture
 //
 // The frame draws everything that belongs to the device rather than to the page – the bezel,
@@ -17,8 +18,10 @@
 // frame's own width: give the element a width and the rest scales with it.
 //
 // Attributes
-//   device   "phone" (default), "tablet", "window" or "detail": a part of a picture, enlarged, in
-//            a rounded rectangle with no device round it
+//   device   "phone" (default), "tablet", "duo", "window" or "detail": a part of a picture,
+//            enlarged, in a rounded rectangle with no device round it
+//   fold     the Duo's: "open" (default, flat, the inner screen), "half" (folded to 90 degrees, a
+//            book standing open) or "closed" (the outer screen). --frame-fold sets any angle
 //   orientation  the tablet's: "portrait" (default, 834 × 1210 points) or "landscape" (1210 × 834)
 //   crop     the detail's part of the picture: "x y width height", in the picture file's own
 //            pixels, as an image editor shows them. The whole picture by default
@@ -59,6 +62,7 @@
 //   --frame-depth        how deep a tilted phone or tablet is, its sides and buttons shown as it
 //                        turns: an iPhone's or an iPad's by default; 0 for none. A window or a
 //                        detail has none
+//   --frame-fold         how far the Duo is open: 180deg flat, 90deg with fold="half"
 //   --frame-scroll-angle how far scroll="rise" or "turn" swings the device: 30deg by default
 //   --frame-lift         how far the device stands off the surface its shadow lies on: 0 by
 //                        default, standing on it. Higher, and the shadow drops and softens
@@ -77,6 +81,19 @@ const PHONE = { w: 393, h: 852, bezel: 12, radius: 55, top: 54, bottom: 34 };
 // 1210 points (0.192 mm a point), in a body of 177.51 × 249.70 mm – a bezel of 8.69 mm, 45 points.
 // The screen's corners are about 6 mm, 31 points, and the body's concentric with them, 14.6 mm.
 const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
+// An iPhone Duo, from Apple's dimensional drawing. Open, 164.60 × 117.80 mm, its inner screen
+// 157.7 × 110.9 mm, 2670 × 1878 pixels: 890 × 626 points (0.1772 mm a point) in a bezel of 3.45 mm,
+// 19.5 points, with corners of about 8 mm. Closed, 84.10 × 117.80 mm, its outer screen 77.17 ×
+// 112.3 mm, 1398 × 2034 pixels: 466 × 678 points (0.1656 mm), 4.13 mm in from the hinge on the
+// left and 2.75 mm from the other edges; its camera, in a hole 6.07 mm across, 73.39 mm from the hinge
+// near the top right. The inner screen's camera is under the glass, unseen. The right
+// half stays put; the left one folds over it.
+const DUO = {
+  // No status bar across the top and no home indicator: the system keeps a strip down the right,
+  // 85 points wide, for its status column, and a page stays out of it.
+  inner: { w: 890, h: 626, bezel: 19.5, radius: 48, top: 0, bottom: 0, right: 85 },
+  outer: { w: 466, h: 678, bezel: 16.6, hinge: 8.4, radius: 48, top: 0, bottom: 0, right: 85 },
+};
 
 const css = `
 :host {
@@ -84,7 +101,10 @@ const css = `
      (--bz, the metal rim included), the status bar (--top) and the home indicator's strip (--bottom).
      An iPhone's here, an iPad's below. --u is one point at the frame's width. */
   --sw: ${PHONE.w}; --sh: ${PHONE.h}; --bz: ${PHONE.bezel}; --sr: ${PHONE.radius}; --top: ${PHONE.top}; --home-w: 134;
-  --u: calc(100cqw / (var(--sw) + 2 * var(--bz)));
+  /* The Duo's own, set here so that none comes in from the page: the closed Duo's wider bezel at the
+     hinge, how far each half is turned, and where the island is. */
+  --bz-x: 0; --leaf: 0deg; --island-left: 50%;
+  --u: calc(100cqw / (var(--sw) + 2 * var(--bz) + var(--bz-x)));
   --ink: #000;
   --frame-screen: #fff;
   --radius: calc((var(--sr) + var(--bz)) * var(--u));
@@ -102,6 +122,22 @@ const css = `
   /* 5.3 mm deep, 177.5 mm wide: 3 % of the width; 2.1 % of the long side. */
   --depth-default: 3cqw;
   width: var(--frame-width, min(100%, 30rem));
+}
+:host([device="duo"]) {
+  --sw: ${DUO.inner.w}; --sh: ${DUO.inner.h}; --bz: ${DUO.inner.bezel}; --sr: ${DUO.inner.radius}; --top: ${DUO.inner.top}; --home-w: 200;
+  /* 5.2 mm deep open, 164.6 mm wide. */
+  --depth-default: 3.2cqw;
+  /* Each half turns about the hinge by half of what the Duo is folded. */
+  --leaf: calc((180deg - var(--frame-fold, 180deg)) / 2);
+  width: var(--frame-width, min(100%, 36rem));
+}
+:host([device="duo"][fold="half"]) { --frame-fold: 90deg; }
+:host([device="duo"][fold="closed"]) {
+  --sw: ${DUO.outer.w}; --sh: ${DUO.outer.h}; --bz: ${DUO.outer.bezel}; --bz-x: ${DUO.outer.hinge}; --sr: ${DUO.outer.radius}; --top: ${DUO.outer.top}; --home-w: 134;
+  /* 11.3 mm closed, 84.1 mm wide. */
+  --depth-default: 13.4cqw;
+  --leaf: 0deg;
+  width: var(--frame-width, min(100%, 21rem));
 }
 :host([device="tablet"][orientation="landscape"]) { --sw: ${TABLET.h}; --sh: ${TABLET.w}; --depth-default: 2.1cqw; width: var(--frame-width, min(100%, 42rem)); }
 :host([device="window"]) { width: var(--frame-width, 100%); --radius: clamp(0.35rem, 0.9cqw, 0.6rem); }
@@ -124,7 +160,7 @@ const css = `
 :host([tilt="back"])  { --frame-tilt-x: 34deg; }
 .stage {
   /* Until the device is measured: a handheld's height, from its geometry. */
-  --device-h-default: calc(100cqw * (var(--sh) + 2 * var(--bz)) / (var(--sw) + 2 * var(--bz)));
+  --device-h-default: calc(100cqw * (var(--sh) + 2 * var(--bz)) / (var(--sw) + 2 * var(--bz) + var(--bz-x)));
   position: relative;
   perspective: var(--frame-perspective, 400cqw);
   /* The tilts: the page's, plus what scrolling adds (see Scroll). */
@@ -138,7 +174,7 @@ const css = `
   --r: var(--frame-rotate, 0deg);
   --near-a: calc(sin(var(--r)) * sin(var(--tx)) - cos(var(--r)) * sin(var(--ty)) * cos(var(--tx)));
   --near-b: calc(cos(var(--r)) * sin(var(--tx)) + sin(var(--r)) * sin(var(--ty)) * cos(var(--tx)));
-  --near: calc(50cqw * max(var(--near-a), -1 * var(--near-a)) + var(--device-h, var(--device-h-default)) / 2 * max(var(--near-b), -1 * var(--near-b)));
+  --near: calc(50cqw * max(var(--near-a), -1 * var(--near-a)) + var(--device-h, var(--device-h-default)) / 2 * max(var(--near-b), -1 * var(--near-b)) + 50cqw * max(sin(var(--leaf)), -1 * sin(var(--leaf))));
   --pose:
     translateZ(calc(var(--near) * -1))
     rotateX(var(--tx)) rotateY(var(--ty))
@@ -147,7 +183,7 @@ const css = `
   /* 0 for a flat device, 1 once it is turned a few degrees any way. cos() rather than the angles
      themselves: it takes an angle and gives a number, and an angle cannot yet be divided by one
      everywhere. */
-  --posed: clamp(0, (1 - cos(var(--tx)) * cos(var(--ty)) * cos(var(--frame-rotate, 0deg)) * cos(var(--frame-skew-x, 0deg)) * cos(var(--frame-skew-y, 0deg))) * 1000, 1);
+  --posed: clamp(0, (1 - cos(var(--tx)) * cos(var(--ty)) * cos(var(--frame-rotate, 0deg)) * cos(var(--frame-skew-x, 0deg)) * cos(var(--frame-skew-y, 0deg)) * cos(var(--leaf))) * 1000, 1);
   /* How deep the phone is drawn: its depth once it is posed, none while it is flat. */
   --depth: calc(var(--frame-depth, var(--depth-default)) * var(--posed));
 }
@@ -351,6 +387,7 @@ const css = `
 .bezel {
   position: relative;
   padding: calc((var(--bz) - 2.2) * var(--u));
+  padding-left: calc((var(--bz) + var(--bz-x) - 2.2) * var(--u));
   border-radius: calc((var(--sr) + var(--bz) - 2.2) * var(--u));
   background: #050506;
   box-shadow: inset 0 0 0 calc(0.6 * var(--u)) #1d1d20;
@@ -376,7 +413,8 @@ const css = `
   /* Clips a child that does not know it is rounded – a video, an iframe – in Safari too. */
   isolation: isolate;
 }
-.screen > slot:not([name])::slotted(*) {
+/* The screen's picture – on a closed Duo, its cover or, failing that, the inner picture. */
+.screen > slot:not([name])::slotted(*), .screen > slot[name="cover"]::slotted(*), .screen > slot > slot::slotted(*) {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
@@ -407,7 +445,7 @@ const css = `
 }
 .island {
   position: absolute;
-  left: 50%;
+  left: var(--island-left);
   top: calc(var(--island-top) * var(--u));
   width: calc(var(--island-w) * var(--u));
   height: calc(var(--island-h) * var(--u));
@@ -474,6 +512,75 @@ const css = `
 :host([device="tablet"]) .icons .signal  { left: 0; }
 :host([device="tablet"]) .icons .wifi    { left: calc(23.6 * var(--u)); }
 :host([device="tablet"]) .icons .battery { left: calc(46.6 * var(--u)); }
+
+/* ——— Duo ———
+   Closed, the Duo is a handheld like the others: its outer screen, with the front camera in a hole
+   near the top right – it has no Dynamic Island – and its buttons on the right side and the top. Open, it is two halves
+   on a hinge down the middle, each with its half of the inner screen, its sides and – on the right
+   half – its buttons; each turns about the hinge by --leaf, half of how far it is folded, so a
+   half-folded Duo stands open like a book. The inner picture is drawn twice, once in each half: the
+   element's own picture stays in the page, unseen, for its alt text and to follow the theme. */
+/* The Duo's status bar is a column at the top right of either screen, as iOS draws it there: the
+   clock, and under it Wi-Fi in a ring; no signal and no battery. Closed, the camera's hole – 6 mm
+   across – stands above them. Its centre is 52 points in from the right edge; heights from Apple's
+   own pictures of the Duo. */
+:host([device="duo"]) { --col-time: 35; --col-ring: 73; }
+:host([device="duo"][fold="closed"]) { --col-time: 90; --col-ring: 126; --island-w: 36; --island-h: 36; --island-top: 27; --island-left: calc((466 - 52) * var(--u)); }
+/* Closed, the Duo is square at its hinge, on the left: a band of the metal, 2.5 mm, then 1.6 mm of
+   black, and the screen's corners there nearly square. Only its right side is rounded. */
+:host([device="duo"][fold="closed"]) .phone { padding-left: calc(15 * var(--u)); border-radius: calc(1.5 * var(--u)) var(--radius) var(--radius) calc(1.5 * var(--u)); }
+:host([device="duo"][fold="closed"]) .bezel { padding-left: calc((var(--bz) + var(--bz-x) - 15) * var(--u)); border-radius: calc(1 * var(--u)) calc((var(--sr) + var(--bz) - 2.2) * var(--u)) calc((var(--sr) + var(--bz) - 2.2) * var(--u)) calc(1 * var(--u)); }
+:host([device="duo"][fold="closed"]) .screen { border-radius: calc(3 * var(--u)) calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) calc(3 * var(--u)); }
+:host([device="duo"][fold="closed"]) .flat { border-radius: 0 var(--radius) var(--radius) 0; }
+:host([device="duo"]) .time { left: auto; right: calc(52 * var(--u)); width: auto; transform: translateX(50%); top: calc((var(--col-time) - 8) * var(--u)); font-size: calc(16 * var(--u)); }
+:host([device="duo"]) .icons { left: auto; right: calc((52 - 20) * var(--u)); top: calc((var(--col-ring) - 20) * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
+:host([device="duo"]) .icons .battery { left: 0; top: 0; width: 100%; height: 100%; }
+:host([device="duo"]) .icons .wifi { left: calc(50% - 9 * var(--u)); top: calc(50% - 8 * var(--u)); width: calc(18 * var(--u)); height: calc(13 * var(--u)); }
+.duo { position: relative; aspect-ratio: ${DUO.inner.w + 2 * DUO.inner.bezel} / ${DUO.inner.h + 2 * DUO.inner.bezel}; transform-style: preserve-3d; }
+.stage > .duo { backface-visibility: visible; -webkit-backface-visibility: visible; }
+.leaf { position: absolute; top: 0; bottom: 0; width: 50%; transform-style: preserve-3d; }
+.leaf.l { left: 0; transform-origin: 100% 50%; transform: rotateY(var(--leaf)); }
+.leaf.r { right: 0; transform-origin: 0 50%; transform: rotateY(calc(-1 * var(--leaf))); }
+.leaf .body, .leaf .keys { transform: none; }
+/* A half's sides without the light line along their front edge: seen at a slant, folded, each
+   facet's line showed as a step at the corners, and flickered against the face's own edge. */
+.leaf .body i { box-shadow: none; }
+.face {
+  position: absolute;
+  inset: 0;
+  padding: calc(2.2 * var(--u));
+  background: linear-gradient(155deg, var(--metal-hi) 0%, var(--metal) 16%, var(--metal-lo) 48%, var(--metal) 84%, var(--metal-hi) 100%);
+  /* No ring round each half, as the phone has round its whole rim: it would draw a seam at the hinge. */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.leaf.l .face { border-radius: var(--radius) 0 0 var(--radius); padding-right: 0; background-size: 200% 100%; }
+.leaf.r .face { border-radius: 0 var(--radius) var(--radius) 0; padding-left: 0; background-size: 200% 100%; background-position: 100% 0; }
+.face .bezel { box-sizing: border-box; height: 100%; padding: calc((var(--bz) - 2.2) * var(--u)); }
+.leaf.l .face .bezel { padding-right: 0; border-radius: calc((var(--sr) + var(--bz) - 2.2) * var(--u)) 0 0 calc((var(--sr) + var(--bz) - 2.2) * var(--u)); }
+.leaf.r .face .bezel { padding-left: 0; border-radius: 0 calc((var(--sr) + var(--bz) - 2.2) * var(--u)) calc((var(--sr) + var(--bz) - 2.2) * var(--u)) 0; }
+.half {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--inner, none) var(--frame-screen);
+  /* The picture across both halves as a phone's fills its screen: covering it, from the top, centred
+     across. Its size and place in points come from the script, once the picture has loaded. */
+  background-size: calc(var(--iw, ${DUO.inner.w}) * var(--u)) calc(var(--ih, ${DUO.inner.h}) * var(--u));
+  color: var(--ink);
+}
+.leaf.l .half { border-radius: calc(var(--sr) * var(--u)) 0 0 calc(var(--sr) * var(--u)); background-position: calc(var(--ix, 0) * var(--u)) 0; }
+.leaf.r .half { border-radius: 0 calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) 0; background-position: calc((var(--ix, 0) - ${DUO.inner.w / 2}) * var(--u)) 0; }
+/* The crease: the glass dips into a soft shade at the hinge, the same on both sides, wider and
+   deeper as it folds – a gradient, never a step between the halves. */
+.half::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.leaf.l .half::after { background: linear-gradient(to left, rgb(0 0 0 / calc(.03 + .16 * sin(var(--leaf)))) 0, rgb(0 0 0 / calc(.012 + .07 * sin(var(--leaf)))) 10%, rgb(0 0 0 / calc(.03 * sin(var(--leaf)))) 28%, transparent 55%); }
+.leaf.r .half::after { background: linear-gradient(to right, rgb(0 0 0 / calc(.03 + .16 * sin(var(--leaf)))) 0, rgb(0 0 0 / calc(.012 + .07 * sin(var(--leaf)))) 10%, rgb(0 0 0 / calc(.03 * sin(var(--leaf)))) 28%, transparent 55%); }
+/* No home indicator: the Duo has none, on either screen. */
+:host([device="duo"]) .home { display: none; }
+/* The picture itself, unseen: it stays in the page for its alt text and its theme. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ——— Window ——— */
 .window {
@@ -542,6 +649,15 @@ const ICONS = (signal = SIGNAL) => `<span class="icons" aria-hidden="true">
   <span class="battery"><slot name="battery"><svg viewBox="0 0 27.3 12"><rect x=".5" y=".5" width="24" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".35"/><rect x="2.5" y="2.5" width="20" height="7" rx="1.8"/><path d="M26 4v4c.8-.3 1.3-1.1 1.3-2S26.8 4.3 26 4Z" opacity=".4"/></svg></slot></span>
 </span>`;
 
+// The Duo's status: Wi-Fi inside a ring, the ring being the battery – its level a line round the
+// top, the rest of the way a row of dots along the bottom – as Apple's pictures of the Duo show it.
+// Drawn here, not taken from Apple: their glyphs are theirs. The slots take a page's own, the ring
+// with slot="battery".
+const DUO_ICONS = `<span class="icons" aria-hidden="true">
+  <span class="battery"><slot name="battery"><svg viewBox="0 0 40 40"><path d="M8.11 34.17A18.5 18.5 0 1 1 31.89 34.17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".5"/><g opacity=".5"><circle cx="28.69" cy="36.33" r="1.15"/><circle cx="24.48" cy="37.95" r="1.15"/><circle cx="20.00" cy="38.50" r="1.15"/><circle cx="15.52" cy="37.95" r="1.15"/><circle cx="11.31" cy="36.33" r="1.15"/></g></svg></slot></span>
+  <span class="wifi"><slot name="wifi"><svg viewBox="0 0 18 13"><circle cx="9" cy="11" r="1.55"/><path d="M5.46 7.46A5 5 0 0 1 12.54 7.46M2.64 4.64A9 9 0 0 1 15.36 4.64" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></slot></span>
+</span>`;
+
 // The buttons: the side (l, r or t, the top), where along it and how long, in points.
 // The phone: the action button and the volume buttons on the left, the side button on the right.
 // The tablet: the top button on its top, 12.06 mm long and ending 13.98 mm from the right; the
@@ -552,6 +668,11 @@ const BUTTONS = {
   phone: [["l", 118, 32], ["l", 172, 62], ["l", 246, 62], ["r", 206, 98]].map(button).join(""),
   portrait: [["t", 788, 63], ["r", 74.5, 52], ["r", 137.3, 52]].map(button).join(""),
   landscape: [["l", 73, 63], ["t", 74.5, 52], ["t", 137.3, 52]].map(button).join(""),
+  // The Duo: on its right half, the volume buttons on the top, 10.88 mm long, centred 44.35 and
+  // 57.73 mm from the hinge; the side button with Touch ID and Camera Control on its right side,
+  // centred 42.87 and 84.97 mm from the top. In points of the closed Duo, and of one open half.
+  duoClosed: [["t", 235, 65.7], ["t", 315.8, 65.7], ["r", 202.4, 112.9], ["r", 461.5, 103]].map(button).join(""),
+  duoRight: [["t", 219.3, 61.4], ["t", 295.1, 61.4], ["r", 189, 105.5], ["r", 431.3, 96.5]].map(button).join(""),
 };
 
 // A handheld's sides: one strip on each straight side and nine round each corner, given as the
@@ -570,8 +691,41 @@ const sides = ({ w, h, bezel, radius }) => {
     }
   return out.join("");
 };
+// One half of the open Duo: rounded only on its outer side; the hinge side is shut by the other half.
+// A shape rounded on one side only, its other side straight: one open half of the Duo, or the closed
+// Duo, square at its hinge. `hinge` adds a strip on the straight side, which the closed Duo shows.
+const roundedOn = (outer, W, H, R, N, hinge = false) => {
+  const step = 90 / N;
+  const strip = (x, y, len, a) => `<i style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--len:${len.toFixed(2)};--a:${a}deg"></i>`;
+  const left = outer === "l";
+  const ox = left ? R : W - R; // the corners' centres, at the outer side
+  const out = [
+    strip(left ? (R + W) / 2 : (W - R) / 2, 0, W - R + 1, -90),
+    strip(left ? (R + W) / 2 : (W - R) / 2, H, W - R + 1, 90),
+    strip(left ? 0 : W, H / 2, H - 2 * R + 2, left ? 180 : 0),
+  ];
+  if (hinge) out.push(strip(left ? W : 0, H / 2, H, left ? 0 : 180));
+  const corners = left ? [[ox, H - R, 90], [ox, R, 180]] : [[ox, R, -90], [ox, H - R, 0]];
+  const chord = 2 * R * Math.sin((step / 2) * Math.PI / 180), mid = R * Math.cos((step / 2) * Math.PI / 180);
+  for (const [cx, cy, from] of corners)
+    for (let k = 0; k < N; k++) {
+      const a = from + step * (k + 0.5), r = (a * Math.PI) / 180;
+      // Overlapping their neighbours by a few points: a half is a large device drawn small, and at
+      // a slant the seams between facets showed as light lines.
+      out.push(strip(cx + mid * Math.cos(r), cy + mid * Math.sin(r), chord + 5, a));
+    }
+  return out.join("");
+};
+// Eighteen facets a corner, not nine: a folded half shows its corners nearly edge-on.
+const leafSides = (outer) => {
+  const { w, h, bezel, radius } = DUO.inner;
+  return roundedOn(outer, w / 2 + bezel, h + 2 * bezel, radius + bezel, 18);
+};
 const SIDES = {
   phone: sides(PHONE),
+  duoClosed: roundedOn("r", DUO.outer.w + DUO.outer.hinge + 2 * DUO.outer.bezel, DUO.outer.h + 2 * DUO.outer.bezel, DUO.outer.radius + DUO.outer.bezel, 9, true),
+  duoLeft: leafSides("l"),
+  duoRight: leafSides("r"),
   portrait: sides(TABLET),
   landscape: sides({ ...TABLET, w: TABLET.h, h: TABLET.w }),
 };
@@ -592,7 +746,7 @@ try {
 } catch {} // already registered, by another copy of this file
 
 export class DeviceFrame extends HTMLElement {
-  static observedAttributes = ["device", "orientation", "src", "viewport", "time", "date", "title", "crop"];
+  static observedAttributes = ["device", "orientation", "fold", "src", "viewport", "time", "date", "title", "crop"];
 
   constructor() {
     super();
@@ -632,6 +786,8 @@ export class DeviceFrame extends HTMLElement {
       if (live) live.title = after || "Live page";
     } else if (name === "crop") {
       this.measure();
+    } else if ((name === "fold" && this.device !== "duo") || (name === "orientation" && this.device !== "tablet")) {
+      // Nothing to redraw: rebuilding would reload a live page for no change.
     } else {
       this.render();
     }
@@ -639,7 +795,13 @@ export class DeviceFrame extends HTMLElement {
 
   get device() {
     const d = this.getAttribute("device");
-    return d === "window" || d === "detail" || d === "tablet" ? d : "phone";
+    return d === "window" || d === "detail" || d === "tablet" || d === "duo" ? d : "phone";
+  }
+
+  // The Duo's fold: open, half or closed.
+  get fold() {
+    const f = this.getAttribute("fold");
+    return f === "half" || f === "closed" ? f : "open";
   }
 
   // The tablet's way up; the phone stands.
@@ -648,15 +810,20 @@ export class DeviceFrame extends HTMLElement {
   }
 
   render() {
-    // A detail is a part of a picture: no live page.
-    const src = this.device === "detail" ? null : this.getAttribute("src");
+    // A detail is a part of a picture, and an open Duo draws its picture in two halves: no live page.
+    const unfolded = this.getAttribute("device") === "duo" && this.getAttribute("fold") !== "closed";
+    const src = this.device === "detail" || unfolded ? null : this.getAttribute("src");
     const title = this.getAttribute("title") || "";
-    const tablet = this.device === "tablet", handheld = this.device === "phone" || tablet;
-    const geo = tablet ? (this.orientation === "landscape" ? { ...TABLET, w: TABLET.h, h: TABLET.w } : TABLET) : PHONE;
-    const vp = size(this.getAttribute("viewport"), handheld ? { w: geo.w, h: geo.h - geo.top - geo.bottom } : { w: 1280, h: 800 });
-    const kind = tablet ? this.orientation : "phone";
+    const tablet = this.device === "tablet", duo = this.device === "duo";
+    const closed = duo && this.fold === "closed", opened = duo && !closed;
+    const handheld = this.device === "phone" || tablet || closed;
+    const geo = tablet ? (this.orientation === "landscape" ? { ...TABLET, w: TABLET.h, h: TABLET.w } : TABLET) : closed ? DUO.outer : PHONE;
+    const vp = size(this.getAttribute("viewport"), handheld ? { w: geo.w - (geo.right || 0), h: geo.h - geo.top - geo.bottom } : { w: 1280, h: 800 });
+    const kind = tablet ? this.orientation : closed ? "duoClosed" : "phone";
     const time = escape(this.getAttribute("time") || "9:41");
-    const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : "<slot></slot>";
+    // Closed, the Duo shows a picture of its own for the outer screen, or else the inner one's.
+    const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : closed ? `<slot name="cover"><slot></slot></slot>` : "<slot></slot>";
+    const statusInner = `<span class="time">${time}</span>`;
     this.shadowRoot.innerHTML =
       `<style>${css}</style><div class="stage"><div class="flat"></div><div class="cast" aria-hidden="true"><i class="reach"></i><i class="contact"></i><b class="behind"></b></div>` +
       (handheld
@@ -672,11 +839,25 @@ export class DeviceFrame extends HTMLElement {
                 ${live}
                 <div class="status" aria-hidden="true">${tablet
                   ? `<span class="clock"><span class="time">${time}</span><span class="date">${escape(this.getAttribute("date") || "Tue 9 Jan")}</span></span>${ICONS("")}`
-                  : `<span class="time">${time}</span><span class="island"></span>${ICONS()}`}</div>
+                  : `<span class="time">${time}</span><span class="island"></span>${closed ? DUO_ICONS : ICONS()}`}</div>
                 <div class="home" aria-hidden="true"></div>
               </div>
             </div>
           </div>`
+        : opened
+        ? `<div class="duo" part="device">
+            <div class="leaf l">
+              <div class="body" aria-hidden="true">${SIDES.duoLeft}</div>
+              <div class="face"><div class="bezel"><div class="half" part="screen"></div></div></div>
+            </div>
+            <div class="leaf r">
+              <div class="body" aria-hidden="true">${SIDES.duoRight}</div>
+              <div class="keys side3d" aria-hidden="true">${BUTTONS.duoRight.replaceAll('class="btn', 'class="k')}</div>
+              <div class="keys front" aria-hidden="true">${BUTTONS.duoRight}</div>
+              <div class="face"><div class="bezel"><div class="half" part="screen"><div class="status" aria-hidden="true">${statusInner}${DUO_ICONS}</div></div></div></div>
+            </div>
+          </div>
+          <div class="unseen"><slot></slot></div>`
         : this.device === "detail"
         ? `<div class="detail" part="device"><div class="crop" part="screen"><slot></slot></div></div>`
         : `<div class="window" part="device">
@@ -690,9 +871,39 @@ export class DeviceFrame extends HTMLElement {
       this.shadowRoot.querySelector("slot").addEventListener("slotchange", () => this.measure());
       this.measure();
     }
+    if (opened) {
+      this.shadowRoot.querySelector(".unseen slot").addEventListener("slotchange", () => this.paint());
+      this.paint();
+    }
     if (src) {
       this.viewportWidth = vp.w;
+      // A live page on a closed Duo keeps out of the strip down the right, as it would on the device.
+      this.liveShare = handheld && geo.right ? (geo.w - geo.right) / geo.w : 1;
       this.resize.observe(this.shadowRoot.querySelector(".screen, .view"));
+    }
+  }
+
+  // The open Duo's picture, in both halves: the one the page shows now – the dark one in dark mode –
+  // and again whenever it changes, as a picture's source does with the theme.
+  paint() {
+    const stage = this.shadowRoot.querySelector(".stage");
+    const img = this.querySelector(":scope > img:not([slot]), :scope > picture:not([slot]) img");
+    if (!stage) return;
+    if (!img) return stage.style.removeProperty("--inner");
+    if (this.painted !== img) {
+      this.painted = img;
+      img.addEventListener("load", () => this.paint());
+    }
+    const url = img.currentSrc || img.src;
+    if (url) stage.style.setProperty("--inner", `url("${url.replace(/["\\]/g, "\\$&")}")`);
+    // Cover the inner screen, 890 × 626 points, as object-fit: cover does, from the top and centred
+    // across: a taller picture is cut at the bottom, a wider one at both sides.
+    const iw = img.naturalWidth || +img.getAttribute("width"), ih = img.naturalHeight || +img.getAttribute("height");
+    if (iw && ih) {
+      const { w, h } = DUO.inner, scale = Math.max(w / iw, h / ih);
+      stage.style.setProperty("--iw", iw * scale);
+      stage.style.setProperty("--ih", ih * scale);
+      stage.style.setProperty("--ix", (w - iw * scale) / 2);
     }
   }
 
@@ -727,7 +938,7 @@ export class DeviceFrame extends HTMLElement {
     if (h && h.endsWith("px")) this.shadowRoot.querySelector(".stage").style.setProperty("--device-h", h);
     const frame = this.shadowRoot.querySelector(".live");
     const box = this.shadowRoot.querySelector(".screen, .view");
-    if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) / this.viewportWidth})`;
+    if (frame && box) frame.style.transform = `scale(${parseFloat(getComputedStyle(box).width) * (this.liveShare || 1) / this.viewportWidth})`;
   }
 }
 

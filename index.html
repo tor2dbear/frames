@@ -16,6 +16,7 @@
   <nav aria-label="Pages">
     <a href="phone/">iPhone</a>
     <a href="tablet/">iPad</a>
+    <a href="duo/">Duo</a>
     <a href="window/">Window</a>
     <a href="detail/">Detail</a>
     <a href="demo/tilt.html">Playground</a>
@@ -62,6 +63,15 @@
         <div>
           <h3>iPad</h3>
           <p>An 11-inch iPad Pro, standing or lying, with the date in its status bar and the camera in its bezel.</p>
+        </div>
+      </a>
+      <a class="device" href="duo/">
+        <div class="stage">
+          <device-frame device="duo" fold="half" style="--frame-tilt-x: 12deg"><picture><source srcset="demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="demo/screens/duo-light.png" width="1780" height="1252" alt="" loading="lazy"></picture></device-frame>
+        </div>
+        <div>
+          <h3>iPhone Duo</h3>
+          <p>Apple's foldable, open, half-folded or closed: the inner screen across both halves, or the outer one.</p>
         </div>
       </a>
       <a class="device" href="window/">
@@ -146,9 +156,9 @@
 
   <section id="attributes">
     <h2>Attributes for every device</h2>
-    <p>The <a href="phone/#attributes">iPhone</a>, the <a href="tablet/#attributes">iPad</a>, the <a href="window/#attributes">window</a> and the <a href="detail/#attributes">detail</a> have a few more of their own.</p>
+    <p>The <a href="phone/#attributes">iPhone</a>, the <a href="tablet/#attributes">iPad</a>, the <a href="duo/#attributes">Duo</a>, the <a href="window/#attributes">window</a> and the <a href="detail/#attributes">detail</a> have a few more of their own.</p>
     <table>
-      <tr><th><code>device</code></th><td><code>phone</code> (default), <code>tablet</code>, <code>window</code> or <code>detail</code></td></tr>
+      <tr><th><code>device</code></th><td><code>phone</code> (default), <code>tablet</code>, <code>duo</code>, <code>window</code> or <code>detail</code></td></tr>
       <tr><th><code>src</code></th><td>a page to show live, instead of the element's children</td></tr>
       <tr><th><code>viewport</code></th><td>the live page's size in CSS pixels</td></tr>
       <tr><th><code>tilt</code></th><td>a pose: <code>left</code>, <code>right</code> or <code>back</code></td></tr>

@@ -525,8 +525,8 @@ const css = `
    element's own picture stays in the page, unseen, for its alt text and to follow the theme. */
 /* The Duo's status bar is a column at the top right of either screen, as iOS draws it there: the
    clock, and under it Wi-Fi inside a ring that is the battery; no signal. Closed, the camera's hole – 6 mm
-   across – stands above them. Its centre is 52 points in from the right edge; heights from Apple's
-   own pictures of the Duo. */
+   across – stands above them. Its centre is 48 points in from the right edge, the clock 37 above the
+   ring's centre, as a screenshot from a Duo shows. */
 :host([device="duo"]) { --col-time: 35; --col-ring: 73; }
 :host([device="duo"][fold="closed"]) { --col-time: 90; --col-ring: 126; --island-w: 36; --island-h: 36; --island-top: 27; --island-left: calc((466 - 48) * var(--u)); }
 /* Closed, the Duo is square at its hinge, on the left: a band of the metal, 2.5 mm, then 1.6 mm of
@@ -662,7 +662,7 @@ const DUO_RING = (level) => {
   // the bottom, four dots. Sizes from a screenshot of a Duo.
   const low = level <= 20, track = low ? "M8.11 34.17A18.5 18.5 0 0 1 13.67 2.62M26.33 2.62A18.5 18.5 0 0 1 31.89 34.17" : "M8.11 34.17A18.5 18.5 0 1 1 31.89 34.17";
   return `<svg viewBox="0 0 40 40"><path d="${track}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".28"/>` +
-    `<path d="M8.11 34.17A18.5 18.5 0 1 1 31.89 34.17" pathLength="100" stroke-dasharray="${level} 100" fill="none" stroke="${low ? "#ff3b30" : "currentColor"}" stroke-width="3" stroke-linecap="round" opacity="${low ? 1 : .7}"/>` +
+    (level > 0 ? `<path d="M8.11 34.17A18.5 18.5 0 1 1 31.89 34.17" pathLength="100" stroke-dasharray="${level} 100" fill="none" stroke="${low ? "#ff3b30" : "currentColor"}" stroke-width="3" stroke-linecap="round" opacity="${low ? 1 : .7}"/>` : "") +
     `<g><circle cx="10.06" cy="35.60" r="1.7"/><circle cx="16.53" cy="38.17" r="1.7"/><circle cx="23.47" cy="38.17" r="1.7"/><circle cx="29.94" cy="35.60" r="1.7"/></g>` +
     (low ? `<text x="20" y="5.2" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="currentColor" font-family="-apple-system, BlinkMacSystemFont, system-ui, sans-serif">${level}</text>` : "") + `</svg>`;
 };
@@ -799,7 +799,10 @@ export class DeviceFrame extends HTMLElement {
       if (live) live.title = after || "Live page";
     } else if (name === "crop") {
       this.measure();
-    } else if (((name === "fold" || name === "battery") && this.device !== "duo") || (name === "orientation" && this.device !== "tablet")) {
+    } else if (name === "battery") {
+      // In place, as the clock is: rebuilding would reload a closed Duo's live page.
+      for (const slot of root.querySelectorAll('.icons slot[name="battery"]')) slot.innerHTML = DUO_RING(this.battery);
+    } else if ((name === "fold" && this.device !== "duo") || (name === "orientation" && this.device !== "tablet")) {
       // Nothing to redraw: rebuilding would reload a live page for no change.
     } else {
       this.render();
@@ -815,6 +818,13 @@ export class DeviceFrame extends HTMLElement {
   get fold() {
     const f = this.getAttribute("fold");
     return f === "half" || f === "closed" ? f : "open";
+  }
+
+  // The Duo's battery, 0 to 100: a whole number; full when unset, empty or not a number.
+  get battery() {
+    const raw = (this.getAttribute("battery") || "").trim();
+    const b = raw ? Math.round(Number(raw)) : NaN;
+    return Number.isFinite(b) ? Math.min(100, Math.max(0, b)) : 100;
   }
 
   // The tablet's way up; the phone stands.
@@ -834,9 +844,7 @@ export class DeviceFrame extends HTMLElement {
     const vp = size(this.getAttribute("viewport"), handheld ? { w: geo.w - (geo.right || 0), h: geo.h - geo.top - geo.bottom } : { w: 1280, h: 800 });
     const kind = tablet ? this.orientation : closed ? "duoClosed" : "phone";
     const time = escape(this.getAttribute("time") || "9:41");
-    // The Duo's battery, 0 to 100: a whole number, or full.
-    const b = Math.round(Number(this.getAttribute("battery")));
-    const battery = Number.isFinite(b) && this.hasAttribute("battery") ? Math.min(100, Math.max(0, b)) : 100;
+    const battery = this.battery;
     // Closed, the Duo shows a picture of its own for the outer screen, or else the inner one's.
     const live = src ? `<iframe class="live" part="page" src="${escape(src)}" width="${vp.w}" height="${vp.h}" title="${escape(title || "Live page")}" loading="lazy"></iframe>` : closed ? `<slot name="cover"><slot></slot></slot>` : "<slot></slot>";
     const statusInner = `<span class="time">${time}</span>`;

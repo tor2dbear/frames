@@ -490,6 +490,18 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   assert.deepEqual(await ring(0), ["100 100", "currentColor", null]);
   await page.evaluate(() => document.querySelector("device-frame").setAttribute("battery", "20"));
   assert.deepEqual(await ring(0), ["20 100", "#ff3b30", "20"]);
+  // Empty or not a number is full; out of range is clamped; at 0 no line is drawn at all.
+  const level = (v) => page.evaluate((v) => { const f = document.querySelector("device-frame"); f.setAttribute("battery", v);
+    const paths = f.shadowRoot.querySelectorAll(".icons .battery svg path"); return paths.length > 1 ? paths[1].getAttribute("stroke-dasharray") : "none"; }, v);
+  assert.equal(await level(""), "100 100"); assert.equal(await level("abc"), "100 100");
+  assert.equal(await level("150"), "100 100"); assert.equal(await level("-5"), "none");
+  await page.evaluate(() => document.querySelector("device-frame").removeAttribute("battery"));
+  assert.equal(await ring(0).then((r) => r[0]), "100 100", "removed: full again");
+  // Closed too, and in place: the live page is not reloaded.
+  assert.deepEqual(await ring(3), ["100 100", "currentColor", null], "the closed Duo's ring");
+  const kept = await page.evaluate(() => { const f = document.querySelectorAll("device-frame")[5], before = f.shadowRoot.querySelector("iframe");
+    f.setAttribute("battery", "40"); return f.shadowRoot.querySelector("iframe") === before && f.shadowRoot.querySelectorAll(".icons .battery svg path")[1].getAttribute("stroke-dasharray"); });
+  assert.equal(kept, "40 100", "a closed live Duo's battery changes in place");
   // Each half shows its half of the inner screen, 951 × 669 points.
   for (const [w, h] of open_.halves) { near(w, 475.5, "a half's width"); near(h, 669, "a half's height"); }
   // Half: each half turned 45 degrees about the hinge, the other way from the other; no live page.

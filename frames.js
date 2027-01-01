@@ -565,11 +565,13 @@ const css = `
   overflow: hidden;
   isolation: isolate;
   background: var(--inner, none) var(--frame-screen);
-  background-size: 200% 100%;
+  /* The picture across both halves as a phone's fills its screen: covering it, from the top, centred
+     across. Its size and place in points come from the script, once the picture has loaded. */
+  background-size: calc(var(--iw, ${DUO.inner.w}) * var(--u)) calc(var(--ih, ${DUO.inner.h}) * var(--u));
   color: var(--ink);
 }
-.leaf.l .half { border-radius: calc(var(--sr) * var(--u)) 0 0 calc(var(--sr) * var(--u)); background-position: 0 0; }
-.leaf.r .half { border-radius: 0 calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) 0; background-position: 100% 0; }
+.leaf.l .half { border-radius: calc(var(--sr) * var(--u)) 0 0 calc(var(--sr) * var(--u)); background-position: calc(var(--ix, 0) * var(--u)) 0; }
+.leaf.r .half { border-radius: 0 calc(var(--sr) * var(--u)) calc(var(--sr) * var(--u)) 0; background-position: calc((var(--ix, 0) - ${DUO.inner.w / 2}) * var(--u)) 0; }
 /* The crease: the glass dips into a soft shade at the hinge, the same on both sides, wider and
    deeper as it folds – a gradient, never a step between the halves. */
 .half::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
@@ -894,6 +896,15 @@ export class DeviceFrame extends HTMLElement {
     }
     const url = img.currentSrc || img.src;
     if (url) stage.style.setProperty("--inner", `url("${url.replace(/["\\]/g, "\\$&")}")`);
+    // Cover the inner screen, 890 × 626 points, as object-fit: cover does, from the top and centred
+    // across: a taller picture is cut at the bottom, a wider one at both sides.
+    const iw = img.naturalWidth || +img.getAttribute("width"), ih = img.naturalHeight || +img.getAttribute("height");
+    if (iw && ih) {
+      const { w, h } = DUO.inner, scale = Math.max(w / iw, h / ih);
+      stage.style.setProperty("--iw", iw * scale);
+      stage.style.setProperty("--ih", ih * scale);
+      stage.style.setProperty("--ix", (w - iw * scale) / 2);
+    }
   }
 
   // The detail's numbers: the crop, and the picture's own size – its natural size once it has loaded,

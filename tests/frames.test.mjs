@@ -507,6 +507,28 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   await page.close();
 });
 
+test("an open Duo covers its screen with a picture of another shape, as a phone does, not stretched", async () => {
+  // A tall picture (786 × 1704) is cut at the bottom; a wide one (2560 × 1600) at both sides.
+  const page = await open(`<device-frame device="duo" style="--frame-width: 929px"><img src="/demo/screens/phone-light.png" alt=""></device-frame>
+    <device-frame device="duo" style="--frame-width: 929px"><img src="/demo/screens/window-light.png" alt=""></device-frame>`, { viewport: { width: 1000, height: 1600 } });
+  await page.waitForFunction(() => [...document.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth));
+  await page.waitForTimeout(100);
+  const [tall, wide] = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) =>
+    ["l", "r"].map((side) => {
+      const st = getComputedStyle(f.shadowRoot.querySelector(`.leaf.${side} .half`));
+      return [...st.backgroundSize.split(" "), st.backgroundPositionX].map(parseFloat);
+    })));
+  const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 0.6, `${msg}: ${x} vs ${y}`);
+  // A point is a pixel here. Tall: 890 wide, 1704 × 890 / 786 high, the right half 445 along.
+  for (const [w, h] of tall) { near(w, 890, "tall, its width"); near(h, 1704 * 890 / 786, "tall, its height"); }
+  near(tall[0][2], 0, "the left half from the picture's left edge"); near(tall[1][2], -445, "the right half from its middle");
+  // Wide: 626 high, 2560 × 626 / 1600 wide, centred: as much cut at each side.
+  const ww = 2560 * 626 / 1600;
+  for (const [w, h] of wide) { near(w, ww, "wide, its width"); near(h, 626, "wide, its height"); }
+  near(wide[0][2], (890 - ww) / 2, "centred across"); near(wide[1][2], (890 - ww) / 2 - 445, "the right half follows on");
+  await page.close();
+});
+
 test("the Duo's own custom properties do not come in from the page to other devices", async () => {
   const markup = `<device-frame tilt="left" style="--frame-width: 300px">${IMG}</device-frame>`;
   const read = (page) => page.evaluate(() => {

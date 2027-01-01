@@ -131,8 +131,14 @@ Open, the picture is drawn in each half from the one the page shows – the dark
 while the element's own stays in the page, unseen, for its alt text. It must be an `<img>` or a
 `<picture>` directly in the element, and not use `sizes="auto"`: unseen, it would pick the
 smallest source. A live page (`src`) is for a
-closed Duo only: an open one would need it twice. It is laid out out of the strip down the right,
-382 × 678 by default.
+closed Duo only: an open one would need it twice. It is laid out left of the strip down the right,
+382 × 678 by default: in an iframe `env(safe-area-inset-right)` is 0, so a page there can't be told
+to keep out of the strip as it is on the device.
+
+On the device, a web app is laid out across the whole screen, 951 or 466 points wide, and iOS
+reports the status column as `env(safe-area-inset-right)`, 84: the page's background can run on
+under the column while its content keeps out of it with that inset. `frames-capture` gives a Duo
+shot the same.
 
 ### A detail
 

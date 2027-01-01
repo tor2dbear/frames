@@ -523,7 +523,7 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   assert.deepEqual(bare.shown, ["Tides, open"], "or the inner one, without a cover");
   assert.equal(closed.fills, true, "a plain <img> as the cover fills the outer screen");
   assert.equal(bare.fills, true, "and so does the inner one, without a cover");
-  assert.deepEqual(live.iframe, ["382", "678"], "closed, a live page at the outer screen's size, out of the strip down the right");
+  assert.deepEqual(live.iframe, ["382", "678"], "closed, a live page left of the strip down the right, which an iframe can't be told of");
   await page.close();
 });
 

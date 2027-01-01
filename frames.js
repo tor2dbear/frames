@@ -92,8 +92,9 @@ const TABLET = { w: 834, h: 1210, bezel: 45, radius: 31, top: 24, bottom: 20 };
 // half stays put; the left one folds over it.
 const DUO = {
   // No status bar across the top and no home indicator: the system keeps a strip down the right,
-  // 84 points wide, for its status column, and a page stays out of it – a page on the inner screen
-  // is 867 points wide, on the outer one 382.
+  // 84 points wide, for its status column, and tells a page so: a page is laid out across the whole
+  // screen, 951 or 466 wide, with env(safe-area-inset-right) at 84 – its background can run on under
+  // the column while its content keeps out of it, as a screenshot from a Duo shows.
   inner: { w: 951, h: 669, bezel: 20.8, radius: 48, top: 0, bottom: 0, right: 84 },
   outer: { w: 466, h: 678, bezel: 16.6, hinge: 8.4, radius: 48, top: 0, bottom: 0, right: 84 },
 };
@@ -901,7 +902,8 @@ export class DeviceFrame extends HTMLElement {
     }
     if (src) {
       this.viewportWidth = vp.w;
-      // A live page on a closed Duo keeps out of the strip down the right, as it would on the device.
+      // A live page on a closed Duo is laid out left of the strip down the right: in an iframe its
+      // env(safe-area-inset-right) is 0, so it can't be told to keep its content out of it.
       this.liveShare = handheld && geo.right ? (geo.w - geo.right) / geo.w : 1;
       this.resize.observe(this.shadowRoot.querySelector(".screen, .view"));
     }

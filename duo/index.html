@@ -85,6 +85,23 @@
     </div>
   </section>
 
+  <section>
+    <h2>Folding</h2>
+    <p>The screen bends round the hinge, as the Duo's does, and the fold can move: <code>--frame-fold</code> is an angle, so a transition folds and unfolds it, and <code>scroll="unfold"</code> opens it as it comes up the page – flat by the middle, still for anyone who prefers reduced motion.</p>
+    <pre><code>&lt;device-frame device="duo" fold="half" style="transition: --frame-fold 0.8s"&gt;…&lt;/device-frame&gt;
+&lt;device-frame device="duo" scroll="unfold"&gt;…&lt;/device-frame&gt;</code></pre>
+    <div class="poses">
+      <figure>
+        <device-frame id="folding" device="duo" fold="half" style="--frame-width: min(24rem, 85vw); --frame-tilt-x: 12deg;"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="Tides on an iPhone Duo that folds and unfolds." loading="lazy"></picture></device-frame>
+        <figcaption><button type="button" id="fold-toggle" class="fold-toggle">Unfold</button></figcaption>
+      </figure>
+      <figure>
+        <device-frame device="duo" scroll="unfold" style="--frame-width: min(24rem, 85vw); --frame-tilt-x: 12deg"><picture><source srcset="../demo/screens/duo-dark.png" media="(prefers-color-scheme: dark)"><img src="../demo/screens/duo-light.png" width="1902" height="1338" alt="Tides on an iPhone Duo that opens as the page scrolls." loading="lazy"></picture></device-frame>
+        <figcaption><code>scroll="unfold"</code></figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section id="attributes">
     <h2>The Duo's attributes</h2>
     <p>With <a href="../#attributes">those for every device</a>.</p>
@@ -96,7 +113,8 @@
       <tr><th><code>time</code>, <code>ink</code>, <code>glare</code></th><td>as the iPhone's</td></tr>
       <tr><th><code>battery</code></th><td>the level in the ring under the clock, <code>0</code> to <code>100</code>: full by default, red with its number at 20 or below</td></tr>
       <tr><th><code>src</code>, <code>viewport</code></th><td>a live page, on a closed Duo only: <code>382x678</code> by default, left of the strip down the right (in an iframe, <code>env(safe-area-inset-right)</code> is 0)</td></tr>
-      <tr><th><code>--frame-fold</code></th><td>how far it is open: <code>180deg</code> flat, <code>90deg</code> half</td></tr>
+      <tr><th><code>--frame-fold</code></th><td>how far it is open: <code>180deg</code> flat, <code>90deg</code> half; an angle, so it can be animated</td></tr>
+      <tr><th><code>scroll="unfold"</code></th><td>opens it as it comes up the page, flat by the middle</td></tr>
       <tr><th><code>--frame-width</code></th><td><code>min(100%, 36rem)</code> open, <code>min(100%, 21rem)</code> closed, by default</td></tr>
       <tr><th><code>--frame-depth</code></th><td>how deep each half is, a Duo's by default; <code>0</code> for none</td></tr>
     </table>
@@ -108,7 +126,18 @@
   <a href="https://github.com/tor2dbear/frames">github.com/tor2dbear/frames</a>
 </footer>
 
+<style>
+  @media (prefers-reduced-motion: no-preference) { #folding { transition: --frame-fold 0.8s ease-in-out; } }
+  .fold-toggle { font: inherit; font-size: .85rem; padding: .35rem .9rem; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); cursor: pointer; }
+</style>
 <script>
+  // Fold and unfold the Duo above its button.
+  const folding = document.getElementById("folding"), toggle = document.getElementById("fold-toggle");
+  toggle.addEventListener("click", () => {
+    const half = folding.getAttribute("fold") === "half";
+    if (half) folding.removeAttribute("fold"); else folding.setAttribute("fold", "half");
+    toggle.textContent = half ? "Fold" : "Unfold";
+  });
   // One finish for every Duo on the page.
   const buttons = [...document.querySelectorAll("[data-finish]")];
   for (const b of buttons) {

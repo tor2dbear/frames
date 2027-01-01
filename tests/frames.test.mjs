@@ -445,7 +445,16 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   await page.waitForFunction(() => [...document.querySelectorAll("img")].every((i) => i.complete && i.naturalWidth));
   const parts = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) => {
     const r = f.shadowRoot, box = (q) => r.querySelector(q)?.getBoundingClientRect(), device = box("[part=device]");
-    const leaf = (q) => r.querySelector(q) && getComputedStyle(r.querySelector(q)).transform;
+    // How far a half is turned: its own turn and its bend's, slice by slice, summed to the Duo.
+    const leaf = (q) => {
+      let e = r.querySelector(q), a = 0;
+      if (!e) return null;
+      for (; e && !e.classList.contains("duo"); e = e.parentElement) {
+        const t = getComputedStyle(e).transform;
+        if (t && t !== "none") { const m = new DOMMatrix(t); a += Math.atan2(-m.m13, m.m11) * 180 / Math.PI; }
+      }
+      return Math.round(a * 10) / 10;
+    };
     const half = r.querySelector(".leaf.r .half");
     return {
       w: device.width, h: device.height, leaves: r.querySelectorAll(".leaf").length,
@@ -466,7 +475,7 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
       clock: box(".time"), ring: box(".icons"),
       glyphs: [...r.querySelectorAll(".icons > span")].filter((e) => e.querySelector("svg") && getComputedStyle(e).display !== "none").map((e) => e.className),
       iframe: r.querySelector("iframe") && [r.querySelector("iframe").width, r.querySelector("iframe").height],
-      sides: r.querySelectorAll(".body i").length,
+      sides: r.querySelectorAll(".leaf .body i").length, slices: r.querySelectorAll(".seg").length,
     };
   }));
   const [open_, half, some, closed, bare, live] = parts;
@@ -474,7 +483,7 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   // Open: 992.6 × 710.6 points, a point a pixel here; two halves, flat, each with the picture.
   near(open_.w, 992.6, "open, its width"); near(open_.h, 710.6, "and its height");
   assert.equal(open_.leaves, 2);
-  assert.ok(open_.l === "none" || /^matrix(3d)?\(1, 0, 0, 1|^matrix3d\(1, 0, 0, 0, 0, 1/.test(open_.l), `flat: ${open_.l}`);
+  assert.equal(open_.l, 0, "flat"); assert.equal(open_.rt, 0, "flat");
   assert.ok(open_.bg.includes(open_.src), "the picture in each half");
   assert.equal(open_.island, undefined, "no Dynamic Island: the inner camera is under the screen");
   // The status bar is a column at the top right: the clock, and Wi-Fi in a ring under it.
@@ -502,15 +511,15 @@ test("a Duo folds: open across two halves, half-folded like a book, or closed on
   const kept = await page.evaluate(() => { const f = document.querySelectorAll("device-frame")[5], before = f.shadowRoot.querySelector("iframe");
     f.setAttribute("battery", "40"); return f.shadowRoot.querySelector("iframe") === before && f.shadowRoot.querySelectorAll(".icons .battery svg path")[1].getAttribute("stroke-dasharray"); });
   assert.equal(kept, "40 100", "a closed live Duo's battery changes in place");
-  // Each half shows its half of the inner screen, 951 × 669 points.
-  for (const [w, h] of open_.halves) { near(w, 475.5, "a half's width"); near(h, 669, "a half's height"); }
+  // Each flat half shows its half of the inner screen, 951 × 669 points, less the 24 of its bend.
+  for (const [w, h] of open_.halves) { near(w, 469.5, "a half's width"); near(h, 669, "a half's height"); }
   // Half: each half turned 45 degrees about the hinge, the other way from the other; no live page.
-  const turn = (m) => Math.round(Math.acos(+m.match(/^matrix3d\(([^,]+)/)[1]) * 180 / Math.PI);
-  assert.equal(turn(half.l), 45); assert.equal(turn(half.rt), 45);
-  assert.notEqual(half.l, half.rt);
+  // Half: each half turned 45 degrees in all, the other way from the other, through its bend.
+  assert.equal(half.l, 45); assert.equal(half.rt, -45);
   assert.equal(half.iframe, null, "an open Duo is a picture");
-  assert.equal(turn(some.l), 30, "--frame-fold: 120deg turns each half 30 degrees");
+  assert.equal(some.l, 30, "--frame-fold: 120deg turns each half 30 degrees");
   assert.equal(open_.sides, 2 * (3 + 2 * 18), "each half's sides: three straight, two corners of eighteen facets");
+  assert.equal(open_.slices, 6, "a bend of three slices each side of the hinge");
   // Closed: 508 × 711 points with the hinge's wider bezel, the outer screen, its island near the top right.
   near(closed.w, 508); near(closed.h, 508 * 711.2 / 507.6, "closed, its shape", 1);
   near(closed.screen.width / closed.screen.height, 466 / 678, "the outer screen", 0.005);
@@ -541,11 +550,34 @@ test("an open Duo covers its screen with a picture of another shape, as a phone 
   const near = (x, y, msg) => assert.ok(Math.abs(x - y) < 0.6, `${msg}: ${x} vs ${y}`);
   // A point is a pixel here. Tall: 951 wide, 1704 × 951 / 786 high, the right half 475.5 along.
   for (const [w, h] of tall) { near(w, 951, "tall, its width"); near(h, 1704 * 951 / 786, "tall, its height"); }
-  near(tall[0][2], 0, "the left half from the picture's left edge"); near(tall[1][2], -475.5, "the right half from its middle");
+  near(tall[0][2], 0, "the left half from the picture's left edge"); near(tall[1][2], -481.5, "the right half from past its bend");
   // Wide: 669 high, 2560 × 669 / 1600 wide, centred: as much cut at each side.
   const ww = 2560 * 669 / 1600;
   for (const [w, h] of wide) { near(w, ww, "wide, its width"); near(h, 669, "wide, its height"); }
-  near(wide[0][2], (951 - ww) / 2, "centred across"); near(wide[1][2], (951 - ww) / 2 - 475.5, "the right half follows on");
+  near(wide[0][2], (951 - ww) / 2, "centred across"); near(wide[1][2], (951 - ww) / 2 - 481.5, "the right half follows on, past its bend");
+  await page.close();
+});
+
+test("a Duo's fold can be animated, and scroll=\"unfold\" opens it as it comes up the page", async () => {
+  // --frame-fold is a registered angle: a transition moves it through every angle between.
+  const page = await open(`<device-frame device="duo" style="transition: --frame-fold 1s linear">${IMG}</device-frame>
+    <div style="height: 3000px"></div>
+    <device-frame device="duo" scroll="unfold">${IMG}</device-frame>
+    <div style="height: 3000px"></div>`, { viewport: { width: 900, height: 700 } });
+  const fold = (i) => page.evaluate((i) => getComputedStyle(document.querySelectorAll("device-frame")[i]).getPropertyValue("--frame-fold").trim(), i);
+  assert.equal(await fold(0), "180deg", "flat, unset");
+  await page.evaluate(() => document.querySelector("device-frame").setAttribute("fold", "half"));
+  await page.waitForTimeout(400);
+  const mid = parseFloat(await fold(0));
+  assert.ok(mid > 95 && mid < 175, `on its way: ${mid}`);
+  // scroll="unfold", below the window: folded, each half turned 45 degrees.
+  const turned = () => page.evaluate(() => { const f = document.querySelectorAll("device-frame")[1];
+    return getComputedStyle(f.shadowRoot.querySelector(".stage")).getPropertyValue("--leaf").trim(); });
+  assert.match(await turned(), /^calc\(45deg \* 1\)$|^45deg$/, "folded while it waits below the window");
+  // Past the middle of the window: flat, and it stays so.
+  await page.evaluate(() => document.querySelectorAll("device-frame")[1].scrollIntoView({ block: "start" }));
+  await page.waitForTimeout(300);
+  assert.match(await turned(), /^calc\(45deg \* 0\)$|^0deg$/, "flat once it is up the window");
   await page.close();
 });
 
@@ -666,6 +698,69 @@ async function darkness(page, boxes) {
   }, { png, boxes });
 }
 
+test("a folded Duo shows no light seam across its bend, small and at 2x and 3x", async () => {
+  // A solid mid-grey picture on a white page: any seam between slices, or between the bend and a
+  // half, shows as a column lighter than the screen around it.
+  for (const scale of [2, 3]) {
+    const page = await browser.newPage({ viewport: { width: 700, height: 600 }, deviceScaleFactor: scale });
+    await page.goto(`${origin}/t.html?${encodeURIComponent(`<style>body { margin: 0; background: #fff }</style><div style="padding: 60px"><device-frame device="duo" fold="half" style="--frame-width: 24rem; --frame-tilt-x: 12deg; --frame-shadow-color: transparent"></device-frame></div>`)}`);
+    await page.evaluate(() => {
+      const c = Object.assign(document.createElement("canvas"), { width: 1902, height: 1338 });
+      const g = c.getContext("2d"); g.fillStyle = "#808080"; g.fillRect(0, 0, c.width, c.height);
+      const img = Object.assign(new Image(), { src: c.toDataURL(), width: 1902, height: 1338, alt: "" });
+      document.querySelector("device-frame").append(img);
+      return img.decode();
+    });
+    await page.waitForTimeout(150);
+    const mid = await page.evaluate(() => { const b = document.querySelector("device-frame").shadowRoot.querySelector(".duo").getBoundingClientRect(); return [b.left, b.right, b.top + b.height / 2]; });
+    const png = (await page.screenshot()).toString("base64");
+    const worst = await page.evaluate(async ({ png, mid, scale }) => {
+      const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+      const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+      const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+      // Across the middle of the screen, over the middle third of the Duo: the bend and its joins.
+      const [l, r, y] = mid.map((v) => Math.round(v * scale)), x0 = Math.round(l + (r - l) / 3), x1 = Math.round(r - (r - l) / 3);
+      const p = g.getImageData(x0, y, x1 - x0, 1).data;
+      let most = 0;
+      for (let i = 0; i < p.length; i += 4) most = Math.max(most, (p[i] + p[i + 1] + p[i + 2]) / 3);
+      return most;
+    }, { png, mid, scale });
+    assert.ok(worst < 150, `no light seam at ${scale}x: brightest ${worst}`);
+    await page.close();
+  }
+});
+
+test("a folded Duo is two plates on a hinge: the spine set in between them at 90 degrees, out past them near shut", async () => {
+  // Seen from straight above, far off: past the hinge, at 90 degrees, the outline ends in the two
+  // plates' back corners, apart, with the spine set in between – two tips on a row. The spine stays
+  // put as the plates turn, so near shut it is out past their corners: one run from the tip. An arc
+  // round the bend, a point, or a spine flush with the corners whatever the fold, fails one or other.
+  const tip = async (fold) => {
+    const page = await browser.newPage({ viewport: { width: 700, height: 600 }, deviceScaleFactor: 3 });
+    await page.goto(`${origin}/t.html?${encodeURIComponent(`<style>body { margin: 0; background: #fff }</style><div style="padding: 60px"><device-frame device="duo" style="--frame-fold: ${fold}; --frame-width: 30rem; --frame-tilt-x: -90deg; --frame-perspective: 1000000cqw; --frame-shadow-color: transparent"></device-frame></div>`)}`);
+    await page.evaluate(() => customElements.whenDefined("device-frame"));
+    await page.waitForTimeout(150);
+    const png = (await page.screenshot()).toString("base64");
+    const rows = await page.evaluate(async (png) => {
+      const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+      const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+      const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+      const dark = (x, y) => { const p = g.getImageData(x, y, 1, 1).data; return (p[0] + p[1] + p[2]) / 3 < 200; };
+      // The dark runs along a row.
+      const runs = (y) => { let n = 0, was = false; for (let x = 0; x < img.width; x++) { const d = dark(x, y); if (d && !was) n++; was = d; } return n; };
+      let top = 0; while (top < img.height && runs(top) === 0) top++;
+      return Array.from({ length: 40 }, (_, i) => runs(top + i));
+    }, png);
+    await page.close();
+    // Rows with two runs just below the tip: the corners apart.
+    return [rows.slice(0, 12).filter((n) => n === 2).length, rows.join("")];
+  };
+  const [half, halfRows] = await tip("90deg");
+  assert.ok(half >= 4, `at 90 degrees, two corners apart at the tip, the spine set in between: ${halfRows}`);
+  const [shut, shutRows] = await tip("20deg");
+  assert.ok(shut === 0, `near shut, the spine out past the corners, one run at the tip: ${shutRows}`);
+});
+
 test("a tilted phone shows its side on the side that turns towards you, and only there", async () => {
   // Turned to face left, the right side comes towards the viewer: the metal shows just past the
   // front's right edge. The left side turns away and shows nothing.
@@ -738,6 +833,17 @@ test("scroll='turn' turns the phone from one side to the other as it passes; scr
 test("with reduced motion, a scrolling frame keeps its still pose", async () => {
   const page = await open(SCROLLING, { viewport: { width: 800, height: 800 }, reducedMotion: "reduce" });
   for (const top of [220, 1000, 1300]) assert.deepEqual(await swingAt(page, top), [0, 0], `at ${top}`);
+  await page.close();
+});
+
+test("with reduced motion, scroll=\"unfold\" leaves a Duo at its own fold, not flat", async () => {
+  const page = await open(`<device-frame device="duo" fold="half" scroll="unfold">${IMG}</device-frame>
+    <device-frame device="duo" scroll="unfold" style="--frame-fold: 120deg">${IMG}</device-frame>`, { viewport: { width: 900, height: 700 }, reducedMotion: "reduce" });
+  const leaves = await page.evaluate(() => [...document.querySelectorAll("device-frame")].map((f) =>
+    f.shadowRoot.querySelector(".leaf.r").getBoundingClientRect().width / f.shadowRoot.querySelector(".duo").getBoundingClientRect().width));
+  // Flat, a half is 0.48 of the Duo wide, seen from the front; turned 45 degrees, about 0.37; 30, 0.44.
+  assert.ok(leaves[0] < 0.41, `fold="half" stays folded: ${leaves[0]}`);
+  assert.ok(leaves[1] > 0.41 && leaves[1] < 0.465, `--frame-fold: 120deg stays at its angle: ${leaves[1]}`);
   await page.close();
 });
 

@@ -15,7 +15,9 @@ or closed – and at an angle, like every other device.
   3.45 mm bezel with corners of about 8 mm, across two halves on a hinge down the middle; its
   camera under the glass.
 - **Half** (`fold="half"`, or `--frame-fold` for any angle): each half turns about the hinge by
-  half of the fold, with its own sides, a crease that deepens and light that differs per half.
+  half of the fold: two flat plates with a spine between them outside, set in at 90 degrees and out past them near
+  shut, the screen bending
+  round the hinge in a small arc (since #26), with its own sides; `--frame-fold` animates, and `scroll="unfold"` opens it on scroll.
 - **Closed**, 84.1 mm wide: the outer screen, 466 × 678 points, 4.13 mm from the hinge on the left,
   with the camera in a 6 mm hole near the top right; `slot="cover"` for its picture, the inner one
   if none.
@@ -28,10 +30,7 @@ or closed – and at an angle, like every other device.
 - The showcase: `/duo/`, a card, the menu, the playground with a fold slider.
 
 Left out on purpose: a live page on an open Duo (it would need the page twice, one per half); the
-camera bump and the back; a fold driven by scrolling. The demo app has no layout for the inner
-screen's width – see [demo-ipad-layout](../demo-ipad-layout.md).
+camera bump and the back. The demo app has no layout for the inner screen's width – see
+[demo-ipad-layout](../demo-ipad-layout.md).
 
 ![Duo page](duo.jpg) ![Duo page, phone, dark](duo-mobile-dark.jpg)
-
-## Open questions
-- `scroll="fold"`, opening the Duo as it comes up the page?
